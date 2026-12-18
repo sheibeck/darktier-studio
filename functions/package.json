@@ -1,0 +1,17 @@
+{
+  "name": "darktier-functions",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "description": "Cloud Functions for darktierstudios.com: the Dispatches posting API.",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.2.0",
+    "firebase-functions": "^7.4.1"
+  }
+}

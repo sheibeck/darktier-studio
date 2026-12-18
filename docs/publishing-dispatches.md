@@ -10,7 +10,57 @@ There are two ways to post. Both end up in the same feed.
 | Who | How | Goes live |
 |-----|-----|-----------|
 | The owner | `/admin` → **Write dispatches** | Homepage right away; the post's own page and RSS entry on the next deploy |
-| Contributors (e.g. the Delve, Die, Repeat weekly tips) | A Markdown file in `src/data/dispatches/`, merged to `main` | On the next deploy (`npm run deploy`) |
+| Scripts and contributors (e.g. the Delve, Die, Repeat weekly tips) | The posting API (below), no PR needed | Homepage right away; own page and RSS entry on the next deploy |
+| Contributors who prefer git | A Markdown file in `src/data/dispatches/`, merged to `main` | On the next deploy (`npm run deploy`) |
+
+## Posting with the API
+
+A small Cloud Function (`functions/`) accepts posts over HTTPS and writes them to the same
+Firestore `news` collection as `/admin`.
+
+**URL:** `https://us-central1-darktierstudios-b846f.cloudfunctions.net/dispatchApi`
+**Auth:** every request needs `Authorization: Bearer <DISPATCH_API_KEY>`.
+
+| Request | Does |
+|---------|------|
+| `POST /` with a JSON post | Creates it. `201` with the post, its URL and a `note` on when it shows. `409` if the slug is taken. |
+| `GET /<slug>` | Reads a post (including hidden ones). |
+| `PATCH /<slug>` with some fields | Changes just those fields, e.g. `{"hidden": true}` to take a post down. |
+
+JSON fields: `title` and `body` (Markdown) are required; `slug` (defaults to one made from the
+title), `date` (`YYYY-MM-DD`, defaults to today in Grand Rapids), `tag`, `author`, `summary`,
+`image`, `link` and `hidden` are optional and mean the same as the front-matter fields below.
+Unknown fields are rejected, and errors come back as `{"error": "..."}` with a 4xx status.
+
+```bash
+curl -X POST "https://us-central1-darktierstudios-b846f.cloudfunctions.net/dispatchApi" \
+  -H "Authorization: Bearer $DISPATCH_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Weekly tip: don'\''t fight the first room",
+    "slug": "ddr-tip-dont-fight-the-first-room",
+    "tag": "Tips",
+    "author": "The Delve, Die, Repeat team",
+    "summary": "Retreat is a strategy.",
+    "body": "The first room is where most runs end.\n\n## When to run\n\n- Your hero rolled badly."
+  }'
+```
+
+The site is static, so an API post appears in the homepage feed immediately but gets its own
+`/dispatches/<slug>` page, its month archive entry and its RSS entry on the next site deploy.
+
+### Setting up the API (one time, owner)
+
+1. Upgrade the Firebase project to the **Blaze** (pay-as-you-go) plan; Cloud Functions require
+   it. At a few posts a week this stays inside the free tier.
+2. Create the key: `npx firebase functions:secrets:set DISPATCH_API_KEY` and paste a long random
+   value (e.g. from `openssl rand -hex 32`). Share it only with whoever posts.
+3. Deploy the function: `npm run deploy:api`.
+
+To rotate the key, set the secret again and re-run `npm run deploy:api`.
+
+Local test: put `DISPATCH_API_KEY=anything` in `functions/.secret.local` (git-ignored), then
+`npx firebase emulators:start --only functions,firestore`; unit tests: `npm --prefix functions test`.
 
 ## Writing a post as a Markdown file
 
@@ -67,6 +117,8 @@ The build fails with a `[dispatches]` error naming the file if the file name, `t
 and open `/dispatches`) to preview before opening the PR.
 
 ## Code map
+
+- `functions/index.js`, `functions/dispatch.js` — the posting API and its validation.
 
 - `src/lib/dispatches.ts` — merges admin (Firestore `news`) posts and Markdown files, renders
   bodies, holds back future-dated posts. If both use the same slug, the admin post wins.
