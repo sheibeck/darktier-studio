@@ -24,4 +24,5 @@ export const navItems: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "The Vault", href: "/games" },
   { label: "The Armory", href: "/tools" },
+  { label: "Dispatches", href: "/dispatches" },
 ];

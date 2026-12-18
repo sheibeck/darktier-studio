@@ -54,7 +54,9 @@ export interface Tool {
   order: number;
 }
 
-export type NewsTag = "News" | "Playtest call" | "Release";
+export type NewsTag = "News" | "Playtest call" | "Release" | "Tips";
+
+export const NEWS_TAGS: NewsTag[] = ["News", "Playtest call", "Release", "Tips"];
 
 export interface NewsPost {
   slug: string;
@@ -64,7 +66,14 @@ export interface NewsPost {
   tag: NewsTag;
   link?: string | null;
   hidden?: boolean;
+  /** Post body, in Markdown. Plain text with blank lines between paragraphs works too. */
   body: string;
+  /** Byline, e.g. "Sterling Heibeck" or "The Delve, Die, Repeat team". Defaults to the studio. */
+  author?: string | null;
+  /** One- or two-sentence teaser for the feed and link previews. Defaults to the start of the body. */
+  summary?: string | null;
+  /** Optional share/header image site path, e.g. "/assets/dispatches/tip-1.jpg". */
+  image?: string | null;
   /** Optional manual sort key; the Dispatches feed sorts by `date`, but the admin
    *  Manager and the shared visible-read helper expect an optional `order`. */
   order?: number;

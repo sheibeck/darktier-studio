@@ -18,6 +18,8 @@ interface Props {
   page?: string;
   /** Hide the shared footer (e.g. on the admin app). */
   hideChrome?: boolean;
+  /** Open Graph type: "website" (default) or "article" for a dispatch. */
+  ogType?: "website" | "article";
 }
 
 const {
@@ -28,6 +30,7 @@ const {
   current,
   page,
   hideChrome = false,
+  ogType = "website",
 } = Astro.props;
 
 // Absolute canonical + social image URLs (crawlers/scrapers need absolute).
@@ -106,9 +109,10 @@ const showGa = Boolean(gaId) && !noindex;
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name} — Dispatches`} href="/dispatches/rss.xml" />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
