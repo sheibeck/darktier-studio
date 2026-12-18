@@ -33,6 +33,8 @@ Three-audience site, each with a deliberately different data path (see `src/lib/
 
 **Companion apps ("Armory")** — one-page React tools at `/armory/<slug>`. `src/pages/armory/[slug].astro` drives `getStaticPaths()` entirely from the registry `src/lib/armoryApps.ts` and contains **zero app-specific logic**; adding an app = drop a component under `src/components/armory/` + one registry entry. The `slug` must match the Firestore `tools/{slug}` doc by convention (a tool with `kind: "internal"` links to `/armory/<slug>` instead of an external URL). Full checklist: `docs/adding-a-companion-app.md`.
 
+**Dispatches blog** — `/dispatches` (index), `/dispatches/<slug>` (post pages) and `/dispatches/rss.xml`, built by `src/lib/dispatches.ts`, which merges the Firestore `news` collection (admin posts, Markdown bodies) with Markdown files in `src/data/dispatches/*.md` (contributor posts, e.g. the Delve, Die, Repeat weekly tips). Future-dated posts are held back until a deploy on/after their date. Contributor guide: `docs/publishing-dispatches.md`.
+
 **Data/visibility invariants:**
 - `hidden` gates public visibility everywhere (build loader `visible()`, live-read query, and Firestore rules `isPublic()` all key off `hidden === false`). `order` drives manual sort; `news` sorts by `date` desc.
 - **Security boundary** = `firestore.rules`: public may read only non-hidden docs; only the hardcoded **owner UID** may write or read hidden docs. The web API keys in `PUBLIC_*` env vars are public by design — the rules + owner-UID are the real gate. The owner UID appears in **two places that must agree**: `firestore.rules` (`isOwner()`) and the `PUBLIC_ADMIN_UID` build var (UI gate).

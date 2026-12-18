@@ -39,7 +39,25 @@ export function newsDateLabel(d: string): string {
 }
 
 export function newsTagClass(tag: NewsTag): string {
-  return tag === "Playtest call" ? "tag tag-accent" : "tag tag-neutral";
+  if (tag === "Playtest call") return "tag tag-accent";
+  if (tag === "Tips") return "tag tag-outline";
+  return "tag tag-neutral";
+}
+
+/** Rough plain-text teaser from a Markdown body (client-side, for live posts). */
+export function markdownExcerpt(md: string, n = 220): string {
+  const text = (md || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/[*_`~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= n) return text;
+  const cut = text.slice(0, n);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), n * 0.6)).replace(/[\s,.;:–—-]+$/, "")}…`;
 }
 
 /** First sentence of a synopsis, for the home featured cards. */

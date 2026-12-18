@@ -1,0 +1,85 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { site } from "../../data/site";
+import { getDispatches, type Dispatch } from "../../lib/dispatches";
+import { newsDateLabel, newsTagClass } from "../../lib/display";
+
+// One page per dispatch at /dispatches/<slug>, built at deploy time.
+export async function getStaticPaths() {
+  const all = await getDispatches();
+  return all.map((post, i) => ({
+    params: { slug: post.slug },
+    props: { post, newer: all[i - 1] ?? null, older: all[i + 1] ?? null },
+  }));
+}
+
+interface Props {
+  post: Dispatch;
+  newer: Dispatch | null;
+  older: Dispatch | null;
+}
+
+const { post, newer, older } = Astro.props;
+const url = new URL(`/dispatches/${post.slug}`, site.url).href;
+const articleLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: post.title,
+  description: post.excerpt,
+  datePublished: post.date,
+  url,
+  mainEntityOfPage: url,
+  image: new URL(post.image || site.ogImage, site.url).href,
+  author: post.author === "Darktier Studios"
+    ? { "@type": "Organization", name: site.name, url: site.url }
+    : { "@type": "Person", name: post.author },
+  publisher: { "@type": "Organization", name: site.name, url: site.url },
+};
+---
+<Layout
+  title={post.title}
+  description={post.excerpt}
+  image={post.image || undefined}
+  current="/dispatches"
+  ogType="article"
+>
+  <Fragment slot="head">
+    <meta property="article:published_time" content={post.date} />
+    <script type="application/ld+json" set:html={JSON.stringify(articleLd)} />
+  </Fragment>
+
+  <div class="container">
+    <section style="padding:84px 0 28px">
+      <p class="kicker"><a href="/dispatches" style="color:inherit;text-decoration:none">Dispatches</a></p>
+      <h1 style="font-size:clamp(36px,5.5vw,64px);line-height:1.06;letter-spacing:-0.02em;margin:0 0 0 -0.04em">{post.title}</h1>
+      <div class="dispatch-meta" style="margin-top:18px">
+        <span class={newsTagClass(post.tag)}>{post.tag}</span>
+        <span class="dispatch-date"><time datetime={post.date}>{newsDateLabel(post.date)}</time> · {post.author}</span>
+      </div>
+    </section>
+
+    <article class="privacy dispatch-post">
+      {post.image && <img class="dispatch-hero" src={post.image} alt="" loading="eager" />}
+      <Fragment set:html={post.html} />
+
+      {post.link && (
+        <p style="margin-top:28px">
+          <a href={post.link} target="_blank" rel="noopener">Read more ▸</a>
+        </p>
+      )}
+
+      <nav class="dispatch-pager" aria-label="More dispatches">
+        {newer ? <a href={`/dispatches/${newer.slug}`}>◂ Newer: {newer.title}</a> : <span />}
+        {older ? <a href={`/dispatches/${older.slug}`}>Older: {older.title} ▸</a> : <span />}
+      </nav>
+      <p><a href="/dispatches">All dispatches</a></p>
+    </article>
+  </div>
+</Layout>
+
+<style>
+  .dispatch-post { padding-bottom: 84px; }
+  .dispatch-post :global(img) { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+  .dispatch-hero { display: block; margin: 0 0 28px; }
+  .dispatch-pager { display: flex; justify-content: space-between; gap: 21px; flex-wrap: wrap; margin: 42px 0 16px; padding-top: 21px; border-top: 1px solid var(--color-neutral-700); font-size: 14px; }
+</style>

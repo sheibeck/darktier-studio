@@ -10,6 +10,8 @@ export interface FieldDef {
   options?: { value: string; label: string }[];
   placeholder?: string;
   full?: boolean;
+  /** Textarea height in rows (default 3). */
+  rows?: number;
 }
 
 export interface ColumnApi {
@@ -160,7 +162,7 @@ export function Manager<T extends Row>(props: ManagerProps<T>) {
       return (
         <textarea
           className="input"
-          rows={3}
+          rows={f.rows ?? 3}
           value={(val as string) ?? ""}
           onChange={(e) => setField(f.key, e.target.value)}
         />

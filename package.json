@@ -31,6 +31,7 @@
     "firebase": "^12.17.1",
     "firebase-admin": "^14.2.0",
     "lucide-react": "^1.32.0",
+    "marked": "^18.4.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "sharp": "^0.35.3"

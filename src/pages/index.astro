@@ -1,12 +1,18 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { site } from "../data/site";
-import { getFeaturedGames, getLatestNews } from "../lib/catalog";
+import { getFeaturedGames } from "../lib/catalog";
+import { getDispatches } from "../lib/dispatches";
 import FeaturedLive from "../components/live/FeaturedLive.tsx";
 import DispatchesLive from "../components/live/DispatchesLive.tsx";
 
 const featured = await getFeaturedGames(3);
-const dispatches = await getLatestNews(5);
+const allDispatches = await getDispatches();
+// The island only needs the feed fields; keep the full bodies out of the page.
+const dispatches = allDispatches.slice(0, 5).map(({ slug, title, date, tag, author, excerpt, link, source }) => ({
+  slug, title, date, tag, author, excerpt, link: link ?? null, source,
+}));
+const builtSlugs = allDispatches.map((d) => d.slug);
 ---
 <Layout
   title={site.name}
@@ -88,14 +94,15 @@ const dispatches = await getLatestNews(5);
         One designer. A decade of games. Every table welcome — bring your own dice.
       </p>
       <p style="font-size:15.5px;line-height:28px;color:color-mix(in srgb, var(--color-text) 78%, transparent);max-width:58ch;margin:28px 0 0">
-        Darktier Studios, LLC is Sterling Heibeck's one-man shop. News and playtest calls post below.
+        Darktier Studios, LLC is Sterling Heibeck's one-man shop. News, playtest calls and weekly tips post below.
       </p>
     </section>
 
-    <!-- Dispatches — wired to the news collection in Phase 3 -->
+    <!-- Dispatches — latest five posts from the blog at /dispatches -->
     <section id="dispatches" style="padding:0 0 70px">
       <p style="font-size:13px;letter-spacing:0.22em;text-transform:uppercase;color:var(--color-accent);margin:0 0 28px">Dispatches</p>
-      <DispatchesLive initial={dispatches} client:load />
+      <DispatchesLive initial={dispatches} pages={builtSlugs} client:load />
+      <p style="margin:28px 0 0;font-size:14px"><a href="/dispatches">All dispatches ▸</a> · <a href="/dispatches/rss.xml">RSS</a></p>
     </section>
   </div>
 </Layout>
@@ -120,12 +127,4 @@ const dispatches = await getLatestNews(5);
   .feat-name { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
   .feat-blurb { font-size: 13.5px; line-height: 21px; color: color-mix(in srgb, var(--color-text) 72%, transparent); margin: 7px 0 0; }
 
-  /* Dispatches feed */
-  .dispatch-feed { display: flex; flex-direction: column; gap: 21px; max-width: 760px; }
-  .dispatch { border: 1px solid var(--color-neutral-700); border-radius: var(--radius-md); padding: 28px; transition: border-color 0.15s ease; }
-  .dispatch:hover { border-color: var(--color-accent-700); }
-  .dispatch-meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .dispatch-date { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--color-text) 55%, transparent); font-feature-settings: 'tnum' 1; }
-  .dispatch-title { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 21px; line-height: 1.3; margin: 14px 0 0; }
-  .dispatch-body { font-size: 14.5px; line-height: 25px; color: color-mix(in srgb, var(--color-text) 78%, transparent); margin: 10px 0 0; }
 </style>

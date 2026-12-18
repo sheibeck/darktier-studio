@@ -10,7 +10,8 @@ import {
   googleProvider,
 } from "../../lib/firebase.client";
 import { Manager, type ColumnDef, type FieldDef } from "./Manager";
-import type { Game, NewsPost, Tool } from "../../lib/types";
+import { NEWS_TAGS, type Game, type NewsPost, type Tool } from "../../lib/types";
+import { newsTagClass } from "../../lib/display";
 import { games as seedGames } from "../../data/catalog/games";
 import { tools as seedTools } from "../../data/catalog/tools";
 import { news as seedNews } from "../../data/catalog/news";
@@ -35,7 +36,7 @@ const TOOL_KIND_OPTS: { value: NonNullable<Tool["kind"]>; label: string }[] = [
   { value: "external", label: "External URL" },
   { value: "internal", label: "Internal route (Armory app)" },
 ];
-const TAG_OPTS = ["News", "Playtest call", "Release"].map((v) => ({ value: v, label: v }));
+const TAG_OPTS = NEWS_TAGS.map((v) => ({ value: v, label: v }));
 
 const chk: CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "13px" };
 
@@ -122,13 +123,16 @@ const toolFields: FieldDef[] = [
 const newsColumns: ColumnDef<NewsPost>[] = [
   { header: "Date", width: "130px", render: (n) => <span style={{ fontFeatureSettings: "'tnum' 1" }}>{n.date}</span> },
   { header: "Title", render: (n) => <span style={{ fontWeight: 500 }}>{n.title}</span> },
-  { header: "Tag", render: (n) => <span className={n.tag === "Playtest call" ? "tag tag-accent" : "tag tag-neutral"}>{n.tag}</span> },
+  { header: "Tag", render: (n) => <span className={newsTagClass(n.tag)}>{n.tag}</span> },
 ];
 const newsFields: FieldDef[] = [
   { key: "title", label: "Title", type: "text", full: true },
   { key: "date", label: "Date", type: "date" },
   { key: "tag", label: "Tag", type: "select", options: TAG_OPTS },
-  { key: "body", label: "Body", type: "textarea", full: true },
+  { key: "author", label: "Author (optional, defaults to Darktier Studios)", type: "text", full: true },
+  { key: "summary", label: "Summary (optional teaser for the feed and link previews)", type: "textarea", full: true },
+  { key: "body", label: "Body (Markdown: blank line between paragraphs, ## headings, - lists, [links](https://…))", type: "textarea", full: true, rows: 14 },
+  { key: "image", label: "Image (optional site path, e.g. /assets/dispatches/x.jpg)", type: "text", full: true },
   { key: "link", label: 'Link (optional "Read more")', type: "url", placeholder: "https://…", full: true },
 ];
 
@@ -311,14 +315,14 @@ export default function AdminApp() {
       <Manager<NewsPost>
         name="news"
         kicker="Dispatches"
-        title="Post news & playtest calls"
+        title="Write dispatches"
         singular="post"
-        description="Posts appear in the Dispatches feed on the homepage, newest first (the feed shows the latest five)."
+        description="The studio blog. Each post gets its own page at /dispatches/<slug> and an RSS entry; the homepage shows the latest five. New posts show on the homepage right away, but their own page appears on the next Publish (deploy)."
         columns={newsColumns}
         fields={newsFields}
         requiredKey="title"
         slugFrom={(d) => d.title}
-        newItem={() => ({ slug: "", title: "", date: todayISO(), tag: "News", link: "", hidden: false, body: "", order: 0 }) as unknown as NewsPost}
+        newItem={() => ({ slug: "", title: "", date: todayISO(), tag: "News", author: "", summary: "", image: "", link: "", hidden: false, body: "", order: 0 }) as unknown as NewsPost}
       />
     </>
   );

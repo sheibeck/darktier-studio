@@ -1,0 +1,45 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { getDispatches } from "../../lib/dispatches";
+import { newsDateLabel, newsTagClass } from "../../lib/display";
+
+// The Dispatches blog index: every visible post, newest first, each linking to
+// its own page at /dispatches/<slug>. Posts come from the admin editor and from
+// src/data/dispatches/*.md (see src/lib/dispatches.ts). New posts go live on
+// the next deploy.
+const posts = await getDispatches();
+---
+<Layout
+  title="Dispatches"
+  description="News, playtest calls, releases and weekly tips from Darktier Studios, a one-person tabletop and TTRPG game studio."
+  current="/dispatches"
+>
+  <div class="container">
+    <section style="padding:84px 0 28px">
+      <p class="kicker">From the studio</p>
+      <h1 style="font-size:clamp(40px,6vw,72px);line-height:1.04;letter-spacing:-0.02em;margin:0 0 0 -0.06em">Dispatches</h1>
+      <p class="privacy-meta">
+        News, playtest calls, releases and weekly tips. <a href="/dispatches/rss.xml">Follow by RSS</a>
+      </p>
+    </section>
+
+    <section style="padding:0 0 84px">
+      {posts.length === 0 && <p class="privacy-meta">No dispatches yet. Check back soon.</p>}
+      <div class="dispatch-feed">
+        {posts.map((p) => (
+          <article class="dispatch">
+            <div class="dispatch-meta">
+              <span class={newsTagClass(p.tag)}>{p.tag}</span>
+              <span class="dispatch-date"><time datetime={p.date}>{newsDateLabel(p.date)}</time> · {p.author}</span>
+            </div>
+            <h2 class="dispatch-title"><a href={`/dispatches/${p.slug}`}>{p.title}</a></h2>
+            <p class="dispatch-body">{p.excerpt}</p>
+            <div style="margin-top:14px">
+              <a href={`/dispatches/${p.slug}`} style="font-size:14px" aria-label={`Read: ${p.title}`}>Read the dispatch ▸</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  </div>
+</Layout>
