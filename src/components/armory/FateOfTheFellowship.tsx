@@ -9,6 +9,34 @@ import React, { useState, useEffect, useCallback } from "react";
 const MAX_HOPE = 8;
 const STORE_KEY = "fotf:v2";
 
+/* Session persistence. Uses the host's storage API when one exists (Claude
+   artifacts), otherwise plain localStorage, so the same component works on a
+   normal site. Every path is guarded — private windows and blocked site data
+   both throw, and the app must still render. */
+const store = {
+  async get(key) {
+    try {
+      if (typeof window !== "undefined" && window.storage && window.storage.get) {
+        return await window.storage.get(key);
+      }
+      const v = window.localStorage.getItem(key);
+      return v == null ? null : { value: v };
+    } catch (e) {
+      return null;
+    }
+  },
+  async set(key, value) {
+    try {
+      if (typeof window !== "undefined" && window.storage && window.storage.set) {
+        return await window.storage.set(key, value);
+      }
+      window.localStorage.setItem(key, value);
+    } catch (e) {
+      /* storage unavailable — the session just won't survive a reload */
+    }
+  },
+};
+
 const BY_PLAYERS = {
   1: { events: 5, hand: 4 },
   2: { events: 6, hand: 4 },
@@ -69,7 +97,7 @@ const SCENARIOS = {
 
 const ACTIONS = [
   {
-    id: "travel", name: "Travel", cost: "+ symbols", tint: "stealth",
+    id: "travel", page: 10, name: "Travel", cost: "+ symbols", tint: "stealth",
     summary: "Move one connected location along a path.",
     lines: [
       "Friendly troops and characters in your location may come along. Ask before moving someone else's character.",
@@ -80,7 +108,7 @@ const ACTIONS = [
     ],
   },
   {
-    id: "fellowship", name: "Fellowship", cost: "—", tint: "friend",
+    id: "fellowship", page: 12, name: "Fellowship", cost: "—", tint: "friend",
     summary: "Trade a card matching your region with another character in your location.",
     lines: [
       "Both players must agree. Give or take one card, and it must match the region you are standing in.",
@@ -90,7 +118,7 @@ const ACTIONS = [
     ],
   },
   {
-    id: "prepare", name: "Prepare", cost: "1 region card", tint: "hope",
+    id: "prepare", page: 12, name: "Prepare", cost: "1 region card", tint: "hope",
     summary: "At a haven, turn a region card into a matching symbol token.",
     lines: [
       "Take a token showing the same symbol as the card you discarded.",
@@ -100,7 +128,7 @@ const ACTIONS = [
     ],
   },
   {
-    id: "muster", name: "Muster", cost: "1 Friendship", tint: "friend",
+    id: "muster", page: 13, name: "Muster", cost: "1 Friendship", tint: "friend",
     summary: "Add 1 troop matching the colour of your location.",
     lines: [
       "Only at Dwarven, Elven, Rohirrim or Gondor locations — never white or red ones.",
@@ -109,7 +137,7 @@ const ACTIONS = [
     ],
   },
   {
-    id: "attack", name: "Attack", cost: "—", tint: "peril",
+    id: "attack", page: 13, name: "Attack", cost: "—", tint: "peril",
     summary: "Fight shadow troops standing in your location.",
     lines: [
       "Needs both friendly and shadow troops where your character stands.",
@@ -119,7 +147,7 @@ const ACTIONS = [
     ],
   },
   {
-    id: "capture", name: "Capture", cost: "3 Valor", tint: "valor",
+    id: "capture", page: 14, name: "Capture", cost: "3 Valor", tint: "valor",
     summary: "Take a shadow stronghold and turn it into a haven.",
     lines: [
       "Needs your character plus at least 1 friendly troop there, and zero shadow troops.",
@@ -129,7 +157,7 @@ const ACTIONS = [
     ],
   },
   {
-    id: "ring", name: "Destroy the One Ring", cost: "5 Resistance", tint: "hope",
+    id: "ring", page: 12, name: "Destroy the One Ring", cost: "5 Resistance", tint: "hope",
     summary: "Frodo's action at Mount Doom, once every other objective is done.",
     lines: [
       "Roll a final search: 1 die per Nazgûl and shadow troop present, plus 1 for every hope missing from the track. Maximum 7.",
@@ -166,38 +194,39 @@ const SPECIAL_ORDERS = [
 ];
 
 const RULES = [
-  { c: "Cards", t: "Hand limit is 7", k: "hand discard limit", d: "Over 7 player cards, discard or play events until you are back to 7. Resolve any Skies Darken cards you drew first. Only player cards count — tokens are free." },
-  { c: "Cards", t: "Your two characters share everything", k: "tokens hand", d: "One hand and one token pool between them. Gain a card with one character, spend it with the other." },
-  { c: "Cards", t: "A card's region does not limit spending", k: "symbols spend region", d: "Spend a card's symbol anywhere on the map. The printed region only matters for Fellowship, for solo Prepare, and for some character abilities." },
-  { c: "Cards", t: "Hands stay faceup", k: "open information", d: "Everyone can see everyone's player cards at all times." },
-  { c: "Cards", t: "What you may look through", k: "deck discard inspect", d: "Both discard piles are open any time. You may not look through the shadow draw pile, except the card on top." },
-  { c: "Cards", t: "Running out of player cards", k: "deck empty hope", d: "Lose 1 hope for each card you cannot draw." },
-  { c: "Battle", t: "The Eye moves only when players attack or capture", k: "sauron eye", d: "It does not shift when a shadow card or Skies Darken card triggers a battle, or when an ability removes shadow troops." },
-  { c: "Battle", t: "Attack minimums", k: "dice roll", d: "You cannot attack a location with no shadow troops, and once you attack you must roll at least 1 battle die." },
-  { c: "Battle", t: "Choosing which friendly troops die", k: "losses armies", d: "When several armies share a location, the current player picks which troops are removed." },
-  { c: "Battle", t: "Not enough troops to remove", k: "excess", d: "Remove what is there and ignore the rest." },
-  { c: "Battle", t: "Valor during a battle", k: "shadow troops spend", d: "After the dice are rolled, characters present may each spend Valor to remove 1 shadow troop per symbol." },
-  { c: "Battle", t: "No stacking limit on shadow troops", k: "pile", d: "Unlike other Pandemic System games, a location can hold any number of them." },
-  { c: "Search", t: "Rerolls can chain", k: "resistance fate dice", d: "Spend 1 Resistance to reroll a die, then spend more to reroll again. Any character present may chip in." },
-  { c: "Search", t: "Frodo puts on the Ring", k: "ring eye hope", d: "Lose 1 hope, shift the Eye to his region, then roll a search that ignores shadow troops in his location. Nazgûl still count." },
-  { c: "Hope", t: "A haven can fall at any moment", k: "stronghold lose", d: "Whenever shadow troops sit in a haven with no friendly troops — after a battle, an action, or any other effect — lose 3 hope and cover it with a shadow stronghold token." },
-  { c: "Hope", t: "Running out of shadow troops", k: "supply empty", d: "Lose 1 hope for each troop you cannot place." },
-  { c: "Hope", t: "Captured strongholds stop spawning", k: "moria isengard dol guldur umbar", d: "Once Moria, Isengard, Dol Guldur or Umbar is yours, ignore any shadow card that would add a troop there." },
-  { c: "Timing", t: "When you may play events", k: "abilities interrupt", d: "Any player, any turn — but not mid-search, mid-battle, or while another card or ability is resolving. Between two shadow cards is fine; part-way through one is not." },
-  { c: "Timing", t: "Shadow and Skies Darken cards resolve on draw", k: "immediate", d: "Immediately, as they come off the deck." },
-  { c: "Timing", t: "Simultaneous effects", k: "order choose", d: "If two effects would happen at once, the players choose the order." },
-  { c: "Timing", t: "Multiple possible outcomes", k: "nazgul choice", d: "When a special order could resolve more than one way, the current player decides." },
-  { c: "Timing", t: "Destroy the One Ring goes last", k: "objectives win", d: "Every other objective must be completed and turned facedown before Frodo may attempt it." },
-  { c: "Solo", t: "Solo Prepare is stricter", k: "region haven", d: "You must be at a haven and standing in the card's own region." },
-  { c: "Solo", t: "No Fellowship in solo", k: "trade", d: "All five characters already share one hand, so there is nothing to trade." },
-  { c: "Solo", t: "Frodo never gets a four-action turn", k: "token bonus", d: "The solo token never lands on Frodo & Sam. They get 1 bonus action each turn instead — travel other characters with them to move them along." },
-  { c: "Cards", t: "Frodo & Sam are one character", k: "merry pippin pair", d: "So are Merry & Pippin. Any rule naming one of them includes the companion." },
-  { c: "Timing", t: "The two special shadow cards", k: "drums war wheels saruman", d: "Drums of War and The Wheels of Saruman replace the normal Advance or Reinforce. Just follow the card." },
-  { c: "Cards", t: "Playing an event costs no action", k: "events free discard turn", d: "Any player may play one on anybody's turn without spending an action. Whoever plays it decides how it is used, then discards it." },
-  { c: "Timing", t: "Down to one character", k: "missing four actions", d: "If you are somehow left with a single character, take all 4 actions with them." },
-  { c: "Battle", t: "Both sides can survive a battle", k: "remain leftover troops", d: "A location can still hold friendly troops and shadow troops once the roll is resolved. Nobody has to be wiped out." },
-  { c: "Battle", t: "Where battle lines run", k: "advance arrows haven red", d: "Each starts at a red shadow location, follows one coloured arrow, and ends at a haven. Characters travel them in either direction; the arrows only direct shadow troops." },
-  { c: "Solo", t: "Some region cards can never be Prepared", k: "haven region", d: "Solo Prepare needs a haven inside the card's own region, and not every region has one." },
+  { c: "Cards", p: 15, t: "Hand limit is 7", k: "hand discard limit", d: "Over 7 player cards, discard or play events until you are back to 7. Resolve any Skies Darken cards you drew first. Only player cards count — tokens are free." },
+  { c: "Cards", p: 20, t: "Your two characters share everything", k: "tokens hand", d: "One hand and one token pool between them. Gain a card with one character, spend it with the other." },
+  { c: "Cards", p: 20, t: "A card's region does not limit spending", k: "symbols spend region", d: "Spend a card's symbol anywhere on the map. The printed region only matters for Fellowship, for solo Prepare, and for some character abilities." },
+  { c: "Cards", p: 20, t: "Hands stay faceup", k: "open information", d: "Everyone can see everyone's player cards at all times." },
+  { c: "Cards", p: 20, t: "What you may look through", k: "deck discard inspect", d: "Both discard piles are open any time. You may not look through the shadow draw pile, except the card on top." },
+  { c: "Cards", p: 15, t: "Running out of player cards", k: "deck empty hope", d: "Lose 1 hope for each card you cannot draw." },
+  { c: "Battle", p: 20, t: "The Eye moves only when players attack or capture", k: "sauron eye", d: "It does not shift when a shadow card or Skies Darken card triggers a battle, or when an ability removes shadow troops." },
+  { c: "Battle", p: 20, t: "Attack minimums", k: "dice roll", d: "You cannot attack a location with no shadow troops, and once you attack you must roll at least 1 battle die." },
+  { c: "Battle", p: 20, t: "Choosing which friendly troops die", k: "losses armies", d: "When several armies share a location, the current player picks which troops are removed." },
+  { c: "Battle", p: 20, t: "Not enough troops to remove", k: "excess", d: "Remove what is there and ignore the rest." },
+  { c: "Battle", p: 13, t: "Valor during a battle", k: "shadow troops spend show valor", d: "After the dice are rolled, characters present may each spend Valor to remove 1 shadow troop per symbol." },
+  { c: "Battle", p: 18, t: "No stacking limit on shadow troops", k: "pile", d: "Unlike other Pandemic System games, a location can hold any number of them." },
+  { c: "Battle", p: 13, t: "Moving in does not start a fight", k: "travel enter coexist optional attack share location", d: "Characters and friendly troops may walk into a location holding shadow troops and simply stand there. A battle happens only if you take the Attack action, or if a card pushes shadow troops into a location where friendly troops already are." },
+  { c: "Search", p: 20, t: "Rerolls can chain", k: "resistance fate dice", d: "Spend 1 Resistance to reroll a die, then spend more to reroll again. Any character present may chip in." },
+  { c: "Search", p: 20, t: "Frodo puts on the Ring", k: "ring eye hope", d: "Lose 1 hope, shift the Eye to his region, then roll a search that ignores shadow troops in his location. Nazgûl still count." },
+  { c: "Hope", p: 20, t: "A haven can fall at any moment", k: "stronghold lose", d: "Whenever shadow troops sit in a haven with no friendly troops — after a battle, an action, or any other effect — lose 3 hope and cover it with a shadow stronghold token." },
+  { c: "Hope", p: 19, t: "Running out of shadow troops", k: "supply empty", d: "Lose 1 hope for each troop you cannot place." },
+  { c: "Hope", p: 14, t: "Captured strongholds stop spawning", k: "moria isengard dol guldur umbar", d: "Once Moria, Isengard, Dol Guldur or Umbar is yours, ignore any shadow card that would add a troop there." },
+  { c: "Timing", p: 20, t: "When you may play events", k: "abilities interrupt", d: "Any player, any turn — but not mid-search, mid-battle, or while another card or ability is resolving. Between two shadow cards is fine; part-way through one is not." },
+  { c: "Timing", p: 20, t: "Shadow and Skies Darken cards resolve on draw", k: "immediate", d: "Immediately, as they come off the deck." },
+  { c: "Timing", p: 20, t: "Simultaneous effects", k: "order choose", d: "If two effects would happen at once, the players choose the order." },
+  { c: "Timing", p: 18, t: "Multiple possible outcomes", k: "nazgul choice", d: "When a special order could resolve more than one way, the current player decides." },
+  { c: "Timing", p: 19, t: "Destroy the One Ring goes last", k: "objectives win", d: "Every other objective must be completed and turned facedown before Frodo may attempt it." },
+  { c: "Solo", p: 22, t: "Solo Prepare is stricter", k: "region haven", d: "You must be at a haven and standing in the card's own region." },
+  { c: "Solo", p: 22, t: "No Fellowship in solo", k: "trade", d: "All five characters already share one hand, so there is nothing to trade." },
+  { c: "Solo", p: 22, t: "Frodo never gets a four-action turn", k: "token bonus", d: "The solo token never lands on Frodo & Sam. They get 1 bonus action each turn instead — travel other characters with them to move them along." },
+  { c: "Cards", p: 6, t: "Frodo & Sam are one character", k: "merry pippin pair", d: "So are Merry & Pippin. Any rule naming one of them includes the companion." },
+  { c: "Timing", p: 19, t: "The two special shadow cards", k: "drums war wheels saruman", d: "Drums of War and The Wheels of Saruman replace the normal Advance or Reinforce. Just follow the card." },
+  { c: "Cards", p: 15, t: "Playing an event costs no action", k: "events free discard turn", d: "Any player may play one on anybody's turn without spending an action. Whoever plays it decides how it is used, then discards it." },
+  { c: "Timing", p: 10, t: "Down to one character", k: "missing four actions", d: "If you are somehow left with a single character, take all 4 actions with them." },
+  { c: "Battle", p: 13, t: "Both sides can survive a battle", k: "remain leftover troops", d: "A location can still hold friendly troops and shadow troops once the roll is resolved. Nobody has to be wiped out." },
+  { c: "Battle", p: 16, t: "Where battle lines run", k: "advance arrows haven red", d: "Each starts at a red shadow location, follows one coloured arrow, and ends at a haven. Characters travel them in either direction; the arrows only direct shadow troops." },
+  { c: "Solo", p: 22, t: "Some region cards can never be Prepared", k: "haven region", d: "Solo Prepare needs a haven inside the card's own region, and not every region has one." },
 ];
 
 const CATEGORIES = ["All", "Cards", "Battle", "Search", "Hope", "Timing", "Solo"];
@@ -345,6 +374,12 @@ const CSS = `
 .ff .outn{font-family:'IBM Plex Mono',monospace;font-size:32px;font-weight:600;color:var(--hope);line-height:1;}
 .ff .outl{font-size:13.5px;color:var(--dim);}
 
+.ff .pg{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;
+  color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:2px 6px;
+  margin-left:8px;vertical-align:middle;white-space:nowrap;}
+.ff .pg.solo{margin-left:0;}
+.ff .ct .pg{font-weight:400;}
+
 .ff .srch{width:100%;background:var(--surf);border:1px solid var(--line);border-radius:11px;
   color:var(--text);padding:14px 15px;font-family:inherit;font-size:16px;margin-bottom:14px;}
 .ff .srch:focus{outline:none;border-color:var(--link);}
@@ -412,12 +447,12 @@ function Pad({ value, set, min = 0, max = 99, label }) {
   );
 }
 
-function Acc({ title, meta, tint, children }) {
+function Acc({ title, meta, tint, page, children }) {
   return (
     <details className="acc">
       <summary>
         {tint && <span className="bar" style={{ background: TINT[tint] }} />}
-        <span className="accn">{title}</span>
+        <span className="accn">{title}{page && <span className="pg">p. {page}</span>}</span>
         {meta && <span className="accc">{meta}</span>}
       </summary>
       <div className="accb">{children}</div>
@@ -436,26 +471,26 @@ const ICONS = {
 /*  SETUP  (paged wizard)                                              */
 /* ================================================================== */
 
-function SetupView({ players, setPlayers, diff, setDiff, checks, toggle, idx, setIdx, listMode, setListMode }) {
+function SetupView({ players, setPlayers, diff, setDiff, checks, toggle, idx, setIdx, listMode, setListMode, onFinish }) {
   const d = DIFFICULTIES.find((x) => x.id === diff);
   const p = BY_PLAYERS[players];
   const solo = players === 1;
 
   const steps = [
-    { id: "config", t: "Choose the game" },
-    { id: "board", t: "Place the board", d: "Center of the table." },
-    { id: "markers", t: "Set the two track markers", d: "Hope marker on 6, threat rate marker on 2 — the spaces marked with a dot on each track." },
-    { id: "shadowdeck", t: "Build the shadow deck", d: "The two special cards — Sauron and Saruman art — go straight into the shadow discard pile. Shuffle every other shadow card together, both card backs mixed, and stack them facedown." },
-    { id: "friendly", t: "Place 15 friendly troops" },
-    { id: "shadowtroops", t: "Place 18 shadow troops" },
-    { id: "seed", t: "Seed the map with 9 shadow cards", d: "Draw 9 shadow cards one at a time and add 1 shadow troop to the red location shown on each. Ignore everything else printed on them, then discard all 9. That leaves 21 shadow troops in the supply." },
-    { id: "nazgul", t: "Place 9 Nazgûl and the Eye" },
-    { id: "objectives", t: `Choose ${d.obj} objectives` },
-    { id: "chars", t: solo ? "Lay out five characters" : "Deal out characters" },
-    { id: "figures", t: "Place the figures" },
-    { id: "playercards", t: "Deal player cards" },
-    { id: "deck", t: "Build the player deck" },
-    { id: "first", t: solo ? "Begin" : "Pick the first player" },
+    { id: "config", p: 8, t: "Choose the game" },
+    { id: "board", p: 4, t: "Place the board", d: "Center of the table." },
+    { id: "markers", p: 4, t: "Set the two track markers", d: "Hope marker on 6, threat rate marker on 2 — the spaces marked with a dot on each track." },
+    { id: "shadowdeck", p: 4, t: "Build the shadow deck", d: "The two special cards — Sauron and Saruman art — go straight into the shadow discard pile. Shuffle every other shadow card together, both card backs mixed, and stack them facedown." },
+    { id: "friendly", p: 4, t: "Place 15 friendly troops" },
+    { id: "shadowtroops", p: 5, t: "Place 18 shadow troops" },
+    { id: "seed", p: 5, t: "Seed the map with 9 shadow cards", d: "Draw 9 shadow cards one at a time and add 1 shadow troop to the red location shown on each. Ignore everything else printed on them, then discard all 9. That leaves 21 shadow troops in the supply." },
+    { id: "nazgul", p: 5, t: "Place 9 Nazgûl and the Eye" },
+    { id: "objectives", p: 6, t: `Choose ${d.obj} objectives` },
+    { id: "chars", p: solo ? 22 : 6, t: solo ? "Lay out five characters" : "Deal out characters" },
+    { id: "figures", p: 7, t: "Place the figures" },
+    { id: "playercards", p: 8, t: "Deal player cards" },
+    { id: "deck", p: 8, t: "Build the player deck" },
+    { id: "first", p: solo ? 22 : 8, t: solo ? "Begin" : "Pick the first player" },
   ];
 
   const extra = {
@@ -588,7 +623,7 @@ function SetupView({ players, setPlayers, diff, setDiff, checks, toggle, idx, se
             <div key={s.id} className={`step ${done ? "done" : ""}`}>
               <button className={`chk ${done ? "on" : ""}`} onClick={() => toggle(s.id)} aria-pressed={done} aria-label={s.t}>{done ? "✓" : ""}</button>
               <div className="stepb">
-                <p className="stept">{s.t}</p>
+                <p className="stept">{s.t}{s.p && <span className="pg">p. {s.p}</span>}</p>
                 {s.d && <p className="cd">{s.d}</p>}
                 {extra[s.id]}
               </div>
@@ -618,7 +653,7 @@ function SetupView({ players, setPlayers, diff, setDiff, checks, toggle, idx, se
       </div>
       <p className="pcount">Step {i + 1} of {steps.length}</p>
 
-      <h1 className="h" style={{ marginTop: 0 }}>{s.t}</h1>
+      <h1 className="h" style={{ marginTop: 0 }}>{s.t}{s.p && <span className="pg">p. {s.p}</span>}</h1>
       {s.d && <p className="cd" style={{ marginBottom: 12 }}>{s.d}</p>}
       {extra[s.id]}
 
@@ -626,9 +661,14 @@ function SetupView({ players, setPlayers, diff, setDiff, checks, toggle, idx, se
         <button className="btn" onClick={() => setIdx(Math.max(0, i - 1))} disabled={i === 0}>Back</button>
         <button
           className="btn solid"
-          onClick={() => { if (!done) toggle(s.id); setIdx(Math.min(steps.length - 1, i + 1)); }}
+          onClick={() => {
+            const last = i === steps.length - 1;
+            if (!done) toggle(s.id);
+            if (last) onFinish();
+            else setIdx(i + 1);
+          }}
         >
-          {i === steps.length - 1 ? "Finish" : "Done · next"}
+          {i === steps.length - 1 ? "Finish · start playing" : "Done · next"}
         </button>
       </div>
       <button className="btn" style={{ marginTop: 10 }} onClick={() => setListMode(true)}>See all steps</button>
@@ -659,7 +699,7 @@ function TurnView({ players, threat, drawn, setDrawn, active, turn, endTurn, pha
       {phase === 0 && (
         <>
           {ACTIONS.map((a) => (
-            <Acc key={a.id} title={a.name} meta={a.cost} tint={a.tint}>
+            <Acc key={a.id} title={a.name} meta={a.cost} tint={a.tint} page={a.page}>
               <p>{a.summary}</p>
               <ul>{a.lines.map((l, n) => <li key={n}>{l}</li>)}</ul>
             </Acc>
@@ -671,11 +711,11 @@ function TurnView({ players, threat, drawn, setDrawn, active, turn, endTurn, pha
       {phase === 1 && (
         <>
           <div className="card lift">
-            <p className="ct">Draw 2 player cards</p>
+            <p className="ct">Draw 2 player cards<span className="pg">p. 15</span></p>
             <p className="cd">Take the top 2 together. If the deck can't cover it, lose 1 hope per missing card.</p>
             <p className="cd">Then trim to 7 cards, discarding or playing events.</p>
           </div>
-          <p className="lab">If you drew a Skies Darken card</p>
+          <p className="lab">If you drew a Skies Darken card <span className="pg">p. 15</span></p>
           {SKIES_DARKEN.map(([t, d], n) => (
             <div className="card" key={t}>
               <p className="ct"><span style={{ fontFamily: "'IBM Plex Mono',monospace", color: "var(--peril)", marginRight: 8 }}>{n + 1}</span>{t}</p>
@@ -689,7 +729,7 @@ function TurnView({ players, threat, drawn, setDrawn, active, turn, endTurn, pha
       {phase === 2 && (
         <>
           <div className="card hot">
-            <p className="ct">Resolve {threat} shadow {threat === 1 ? "card" : "cards"}</p>
+            <p className="ct">Resolve {threat} shadow {threat === 1 ? "card" : "cards"}<span className="pg">p. 16</span></p>
             <p className="cd">
               Flip the top card face up beside the deck, then look at the <b>new</b> top of the deck.
               A red flag means resolve the <b>top</b> half of the flipped card. A black banner means the <b>bottom</b> half.
@@ -704,7 +744,7 @@ function TurnView({ players, threat, drawn, setDrawn, active, turn, endTurn, pha
             <p className="muted">{drawn} of {threat} resolved{drawn >= threat ? " — done" : ""}. Stack the cards in the resolve area as you go, then sweep them to the discard area once the turn is over.</p>
           </div>
 
-          <Acc title="Advance" meta="red flag" tint="peril">
+          <Acc title="Advance" meta="red flag" tint="peril" page={16}>
             <ul>
               <li>Battle lines start at a red shadow location, follow one coloured arrow, and end at a haven.</li>
               <li>Every shadow troop on the pictured battle line moves 1 space forward. Start with the frontmost group, then the next one back, until each has moved once.</li>
@@ -712,23 +752,24 @@ function TurnView({ players, threat, drawn, setDrawn, active, turn, endTurn, pha
               <li>Troops already at the end of the line stay put, but still fight.</li>
               <li>Nothing on that line means nothing happens.</li>
               <li>Then roll a battle in every location holding both kinds of troop, front to back.</li>
+              <li><b>1 die per shadow troop</b> in that location, maximum 3 — not per friendly troop, the way your own Attack works. The Eye does not move.</li>
             </ul>
           </Acc>
-          <Acc title="Reinforce" meta="black banner" tint="peril">
+          <Acc title="Reinforce" meta="black banner" tint="peril" page={18}>
             <ul>
               <li>Add 1 shadow troop to the pictured location. No stacking limit. Lose 1 hope per troop the supply can't cover.</li>
               <li>Skip it if you already captured that location and it's a haven now.</li>
-              <li>Roll a battle there if friendly troops are present.</li>
+              <li>Roll a battle there if friendly troops are present: <b>1 die per shadow troop</b>, maximum 3. The Eye does not move.</li>
             </ul>
             <p style={{ marginTop: 4 }}>Then the special order on the bottom of the card:</p>
             <ul>{SPECIAL_ORDERS.map(([t, d]) => <li key={t}><b>{t}</b> — {d}</li>)}</ul>
           </Acc>
-          <Acc title="Drums of War · Wheels of Saruman" meta="special">
+          <Acc title="Drums of War · Wheels of Saruman" meta="special" page={19}>
             <p style={{ margin: 0 }}>These ignore Advance and Reinforce entirely. Just do what the card says.</p>
           </Acc>
 
           <div className="card hot" style={{ marginTop: 14 }}>
-            <p className="ct">Keep watching the havens</p>
+            <p className="ct">Keep watching the havens<span className="pg">p. 20</span></p>
             <p className="cd">The moment a haven holds shadow troops and no friendly troops — after a battle, an action, or any other effect — it falls. Lose 3 hope and cover it with a shadow stronghold token.</p>
           </div>
 
@@ -768,7 +809,7 @@ function DiceView({ hope }) {
       {which === 0 && (
         <>
           <div className="card">
-            <p className="cd">1 die per Nazgûl in Frodo's <b>region</b> and per shadow troop in his <b>location</b> — his destination if he's travelling. Max 7. Nothing present, no roll.</p>
+            <p className="cd"><span className="pg solo">p. 11</span><br />1 die per Nazgûl in Frodo's <b>region</b> and per shadow troop in his <b>location</b> — his destination if he's travelling. Max 7. Nothing present, no roll.</p>
             <div className="ctrl"><span className="ctrll">Nazgûl in his region</span><Pad value={sN} set={setSN} max={9} label="Nazgûl" /></div>
             <div className="ctrl"><span className="ctrll">Shadow troops in his location</span><Pad value={sT} set={setST} max={20} label="troops" /></div>
             <div className="out"><span className="outn">{search}</span><span className="outl">{search === 0 ? "no roll needed" : `search ${search === 1 ? "die" : "dice"}`}</span></div>
@@ -786,7 +827,7 @@ function DiceView({ hope }) {
       {which === 1 && (
         <>
           <div className="card">
-            <div className="ctrl"><span className="ctrll">Friendly troops<small>you're attacking</small></span><Pad value={bF} set={setBF} max={20} label="friendly" /></div>
+            <div className="ctrl"><span className="ctrll">Friendly troops<small>you're attacking · p. 13</small></span><Pad value={bF} set={setBF} max={20} label="friendly" /></div>
             <div className="out"><span className="outn">{bF === 0 ? 0 : Math.min(3, Math.max(1, bF))}</span><span className="outl">dice — up to 1 per friendly troop, min 1, max 3. Fewer dice, fewer losses. Shift the Eye first.</span></div>
           </div>
           <div className="card">
@@ -805,7 +846,7 @@ function DiceView({ hope }) {
 
       {which === 2 && (
         <div className="card hot">
-          <p className="cd">Frodo spends 5 Resistance at Mount Doom, and only once every other objective is finished.</p>
+          <p className="cd"><span className="pg solo">p. 12</span><br />Frodo spends 5 Resistance at Mount Doom, and only once every other objective is finished.</p>
           <div className="ctrl"><span className="ctrll">Nazgûl present</span><Pad value={rN} set={setRN} max={9} label="Nazgûl" /></div>
           <div className="ctrl"><span className="ctrll">Shadow troops present</span><Pad value={rT} set={setRT} max={20} label="troops" /></div>
           <div className="ctrl"><span className="ctrll">Hope missing<small>from the track</small></span><span className="pv">{MAX_HOPE - hope}</span></div>
@@ -843,14 +884,14 @@ function RulesView() {
       {hits.length === 0 && <div className="card"><p className="cd">Nothing matches. Try a shorter word — haven, eye, reroll, solo.</p></div>}
       {hits.map((r) => (
         <div className="card" key={r.t}>
-          <p className="ct">{r.t}</p>
+          <p className="ct">{r.t}<span className="pg">p. {r.p}</span></p>
           <p className="cd">{r.d}</p>
         </div>
       ))}
 
       {!n && cat === "All" && (
         <>
-          <p className="lab">Symbols</p>
+          <p className="lab">Symbols <span className="pg">p. 24</span></p>
           {SYMBOLS.map(([name, tint, use]) => (
             <div className="face" key={name}>
               <span className="pip" style={{ background: TINT[tint] }} />
@@ -859,9 +900,9 @@ function RulesView() {
           ))}
           <p className="muted">Spend a symbol by discarding a card showing it, or returning a matching token to the supply.</p>
 
-          <p className="lab">Hope you lose</p>
+          <p className="lab">Hope you lose <span className="pg">p. 19</span></p>
           <table className="tbl"><tbody>{HOPE_LOSS.map(([k, v]) => <tr key={k}><td>{k}</td><td className="r">{v}</td></tr>)}</tbody></table>
-          <p className="lab">Hope you gain</p>
+          <p className="lab">Hope you gain <span className="pg">p. 19</span></p>
           <table className="tbl"><tbody>{HOPE_GAIN.map(([k, v]) => <tr key={k}><td>{k}</td><td className="r">{v}</td></tr>)}</tbody></table>
           <p className="muted">Hope tops out at 8. Reach zero and the game is over.</p>
         </>
@@ -891,35 +932,35 @@ export default function FateOfTheFellowship() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORE_KEY);
-      if (raw) {
-        const s = JSON.parse(raw);
-        if (s.tab) setTab(s.tab);
-        if (s.players) setPlayers(s.players);
-        if (s.diff) setDiff(s.diff);
-        ["hope", "threat", "drawn", "turn", "active", "phase", "idx"].forEach((k) => {
-          if (typeof s[k] === "number") {
-            ({ hope: setHope, threat: setThreat, drawn: setDrawn, turn: setTurn, active: setActive, phase: setPhase, idx: setIdx })[k](s[k]);
-          }
-        });
-        if (Array.isArray(s.checks)) setChecks(s.checks);
+    let alive = true;
+    (async () => {
+      try {
+        const r = await store.get(STORE_KEY);
+        if (alive && r && r.value) {
+          const s = JSON.parse(r.value);
+          if (s.tab) setTab(s.tab);
+          if (s.players) setPlayers(s.players);
+          if (s.diff) setDiff(s.diff);
+          ["hope", "threat", "drawn", "turn", "active", "phase", "idx"].forEach((k) => {
+            if (typeof s[k] === "number") {
+              ({ hope: setHope, threat: setThreat, drawn: setDrawn, turn: setTurn, active: setActive, phase: setPhase, idx: setIdx })[k](s[k]);
+            }
+          });
+          if (Array.isArray(s.checks)) setChecks(s.checks);
+        }
+      } catch (e) {
+        /* nothing saved yet, or storage unavailable */
+      } finally {
+        if (alive) setReady(true);
       }
-    } catch (e) {
-      /* nothing saved yet, or storage unavailable */
-    } finally {
-      setReady(true);
-    }
+    })();
+    return () => { alive = false; };
   }, []);
 
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
-      try {
-        window.localStorage.setItem(STORE_KEY, JSON.stringify({ tab, players, diff, hope, threat, drawn, turn, active, phase, idx, checks }));
-      } catch (e) {
-        /* private mode / quota exceeded — ignore, in-memory state still works */
-      }
+      store.set(STORE_KEY, JSON.stringify({ tab, players, diff, hope, threat, drawn, turn, active, phase, idx, checks }));
     }, 350);
     return () => clearTimeout(t);
   }, [ready, tab, players, diff, hope, threat, drawn, turn, active, phase, idx, checks]);
@@ -1009,6 +1050,7 @@ export default function FateOfTheFellowship() {
             players={players} setPlayers={setPlayers} diff={diff} setDiff={setDiff}
             checks={checks} toggle={toggle} idx={idx} setIdx={setIdx}
             listMode={listMode} setListMode={setListMode}
+            onFinish={() => { setPhase(0); setTab("turn"); }}
           />
         )}
         {tab === "turn" && (
@@ -1020,6 +1062,7 @@ export default function FateOfTheFellowship() {
         {tab === "dice" && <DiceView hope={hope} />}
         {tab === "rules" && <RulesView />}
       </div>
+
     </div>
   );
 }
