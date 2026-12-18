@@ -1,7 +1,8 @@
 # Publishing to Dispatches (the studio blog)
 
-Dispatches is the blog at **https://darktierstudios.com/dispatches**. Every post gets its own
-page at `/dispatches/<slug>`, an entry in the RSS feed at `/dispatches/rss.xml`, and the latest
+Dispatches is the blog at **https://darktierstudios.com/dispatches**, which shows the newest month
+of posts with a year/month picker; each month has its own archive page at
+`/dispatches/<year>/<month>`. Every post gets its own page at `/dispatches/<slug>`, an entry in the RSS feed at `/dispatches/rss.xml`, and the latest
 five show in the Dispatches band on the homepage.
 
 There are two ways to post. Both end up in the same feed.
@@ -69,5 +70,6 @@ and open `/dispatches`) to preview before opening the PR.
 
 - `src/lib/dispatches.ts` — merges admin (Firestore `news`) posts and Markdown files, renders
   bodies, holds back future-dated posts. If both use the same slug, the admin post wins.
-- `src/pages/dispatches/index.astro`, `[slug].astro`, `rss.xml.ts` — the blog pages and feed.
+- `src/pages/dispatches/index.astro`, `[year]/[month].astro`, `[slug].astro`, `rss.xml.ts` — the blog pages and feed;
+  `src/components/dispatches/DispatchArchive.astro` — the month listing + picker.
 - `src/components/live/DispatchesLive.tsx` — the homepage band (refreshes admin posts live).
