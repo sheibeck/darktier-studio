@@ -16,6 +16,7 @@
     "check": "astro check",
     "deploy": "npm run build && firebase deploy --only hosting",
     "deploy:rules": "firebase deploy --only firestore:rules",
+    "deploy:api": "firebase deploy --only functions",
     "seed": "node --experimental-strip-types scripts/seed-firestore.ts",
     "feature-ddr": "node --experimental-strip-types scripts/feature-ddr.ts",
     "seed:tools": "node --experimental-strip-types scripts/seed-tools.ts",

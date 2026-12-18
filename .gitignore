@@ -12,6 +12,7 @@ public/build-info.json
 firebase-debug.log
 
 # Env / secrets
+functions/.secret.local
 .env
 .env.*
 *-service-account*.json

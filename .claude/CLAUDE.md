@@ -17,6 +17,7 @@ npm run test:rules     # run the Firestore security-rules unit tests against a t
 
 npm run deploy         # build + firebase deploy --only hosting
 npm run deploy:rules   # deploy firestore.rules only
+npm run deploy:api     # deploy the Dispatches posting API (Cloud Function; needs Blaze plan)
 ```
 
 - **Single rules test:** the suite is Node's built-in test runner via `firebase emulators:exec`; filter with `node --test --test-name-pattern="<name>"` inside the exec command in `test:rules`, or run the emulator (`npm run emulators`) and invoke `node --experimental-strip-types --test scripts/rules.test.ts` directly.
@@ -33,7 +34,7 @@ Three-audience site, each with a deliberately different data path (see `src/lib/
 
 **Companion apps ("Armory")** — one-page React tools at `/armory/<slug>`. `src/pages/armory/[slug].astro` drives `getStaticPaths()` entirely from the registry `src/lib/armoryApps.ts` and contains **zero app-specific logic**; adding an app = drop a component under `src/components/armory/` + one registry entry. The `slug` must match the Firestore `tools/{slug}` doc by convention (a tool with `kind: "internal"` links to `/armory/<slug>` instead of an external URL). Full checklist: `docs/adding-a-companion-app.md`.
 
-**Dispatches blog** — `/dispatches` (index), `/dispatches/<slug>` (post pages) and `/dispatches/rss.xml`, built by `src/lib/dispatches.ts`, which merges the Firestore `news` collection (admin posts, Markdown bodies) with Markdown files in `src/data/dispatches/*.md` (contributor posts, e.g. the Delve, Die, Repeat weekly tips). Future-dated posts are held back until a deploy on/after their date. Contributor guide: `docs/publishing-dispatches.md`.
+**Dispatches blog** — `/dispatches` (index), `/dispatches/<slug>` (post pages) and `/dispatches/rss.xml`, built by `src/lib/dispatches.ts`, which merges the Firestore `news` collection (admin posts, Markdown bodies) with Markdown files in `src/data/dispatches/*.md` (contributor posts, e.g. the Delve, Die, Repeat weekly tips). Future-dated posts are held back until a deploy on/after their date. Scripts/contributors can also post through the **posting API**, a Cloud Function in `functions/` (`dispatchApi`, Bearer key in the `DISPATCH_API_KEY` secret, deployed separately with `npm run deploy:api`) that writes to `news`; it is the only Cloud Function and does not deploy the site. Contributor guide: `docs/publishing-dispatches.md`.
 
 **Data/visibility invariants:**
 - `hidden` gates public visibility everywhere (build loader `visible()`, live-read query, and Firestore rules `isPublic()` all key off `hidden === false`). `order` drives manual sort; `news` sorts by `date` desc.
