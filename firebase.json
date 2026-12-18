@@ -15,7 +15,7 @@
         "*.local"
       ],
       "predeploy": [
-        "npm --prefix \"$RESOURCE_DIR\" ci --omit=dev"
+        "npm --prefix functions ci --omit=dev"
       ]
     }
   ],
