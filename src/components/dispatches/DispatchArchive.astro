@@ -1,0 +1,99 @@
+---
+// The Dispatches listing for one month, with a year/month picker. Used by
+// /dispatches (newest month with posts) and /dispatches/<year>/<month>.
+// Zero JS: the picker is plain links, so every month is a crawlable page.
+import { newsDateLabel, newsTagClass } from "../../lib/display";
+import type { DispatchMonth } from "../../lib/dispatches";
+
+interface Props {
+  months: DispatchMonth[];
+  /** The month to show; undefined only when there are no posts at all. */
+  current?: DispatchMonth;
+}
+
+const { months, current } = Astro.props;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const years = [...new Set(months.map((m) => m.year))];
+const year = current?.year;
+// Every month of the selected year, so the row reads Jan → Dec; months
+// without posts show as plain, muted text.
+const yearMonths = year
+  ? MONTHS.map((label, i) => {
+      const mm = String(i + 1).padStart(2, "0");
+      return { label, mm, data: months.find((m) => m.key === `${year}-${mm}`) };
+    })
+  : [];
+// The newest month of each year, which is where a year link lands.
+const yearHref = (y: string) => months.find((m) => m.year === y)!.href;
+const idx = current ? months.indexOf(current) : -1;
+const newer = idx > 0 ? months[idx - 1] : null;
+const older = idx >= 0 && idx < months.length - 1 ? months[idx + 1] : null;
+const label = (m: DispatchMonth) => `${LONG[Number(m.month) - 1]} ${m.year}`;
+---
+{current && (
+  <nav class="archive-picker" aria-label="Dispatches by month">
+    <div class="archive-row">
+      {years.map((y) => (
+        <a href={yearHref(y)} class:list={["archive-chip", { "is-current": y === year }]} aria-current={y === year ? "true" : undefined}>{y}</a>
+      ))}
+    </div>
+    <div class="archive-row">
+      {yearMonths.map((m) =>
+        m.data ? (
+          <a
+            href={m.data.href}
+            class:list={["archive-chip", { "is-current": m.data === current }]}
+            aria-current={m.data === current ? "page" : undefined}
+            title={`${m.data.posts.length} post${m.data.posts.length === 1 ? "" : "s"}`}
+          >{m.label}</a>
+        ) : (
+          <span class="archive-chip is-empty" aria-hidden="true">{m.label}</span>
+        ),
+      )}
+    </div>
+  </nav>
+)}
+
+{current ? (
+  <Fragment>
+    <h2 class="archive-heading">{label(current)} <span>· {current.posts.length} post{current.posts.length === 1 ? "" : "s"}</span></h2>
+    <div class="dispatch-feed">
+      {current.posts.map((p) => (
+        <article class="dispatch">
+          <div class="dispatch-meta">
+            <span class={newsTagClass(p.tag)}>{p.tag}</span>
+            <span class="dispatch-date"><time datetime={p.date}>{newsDateLabel(p.date)}</time> · {p.author}</span>
+          </div>
+          <h3 class="dispatch-title"><a href={`/dispatches/${p.slug}`}>{p.title}</a></h3>
+          <p class="dispatch-body">{p.excerpt}</p>
+          <div style="margin-top:14px">
+            <a href={`/dispatches/${p.slug}`} style="font-size:14px" aria-label={`Read: ${p.title}`}>Read the dispatch ▸</a>
+          </div>
+        </article>
+      ))}
+    </div>
+    <nav class="archive-pager" aria-label="Other months">
+      {newer ? <a href={newer.href}>◂ {label(newer)}</a> : <span />}
+      {older ? <a href={older.href}>{label(older)} ▸</a> : <span />}
+    </nav>
+  </Fragment>
+) : (
+  <p class="privacy-meta">No dispatches yet. Check back soon.</p>
+)}
+
+<style>
+  .archive-picker { display: flex; flex-direction: column; gap: 12px; margin: 0 0 42px; max-width: 760px; }
+  .archive-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .archive-chip {
+    font-size: 13px; letter-spacing: 0.06em; padding: 5px 12px; border-radius: var(--radius-md);
+    border: 1px solid var(--color-neutral-700); color: var(--color-text); text-decoration: none;
+    font-feature-settings: 'tnum' 1; transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  a.archive-chip:hover { border-color: var(--color-accent-700); color: var(--color-accent); }
+  .archive-chip.is-current { border-color: var(--color-accent); color: var(--color-accent); }
+  .archive-chip.is-empty { color: color-mix(in srgb, var(--color-text) 30%, transparent); border-color: transparent; }
+  .archive-heading { font-size: 21px; margin: 0 0 21px; }
+  .archive-heading span { font-size: 14px; color: color-mix(in srgb, var(--color-text) 55%, transparent); font-weight: normal; }
+  .archive-pager { display: flex; justify-content: space-between; gap: 21px; flex-wrap: wrap; max-width: 760px; margin: 42px 0 0; padding-top: 21px; border-top: 1px solid var(--color-neutral-700); font-size: 14px; }
+</style>

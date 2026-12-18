@@ -146,3 +146,31 @@ export function getDispatches(): Promise<Dispatch[]> {
   })();
   return _all;
 }
+
+export interface DispatchMonth {
+  /** "YYYY". */
+  year: string;
+  /** "MM". */
+  month: string;
+  /** "YYYY-MM". */
+  key: string;
+  /** Site path of the month's archive page, e.g. "/dispatches/2026/12". */
+  href: string;
+  posts: Dispatch[];
+}
+
+/** Visible dispatches grouped by month, newest month first. */
+export async function getDispatchMonths(): Promise<DispatchMonth[]> {
+  const months = new Map<string, DispatchMonth>();
+  for (const post of await getDispatches()) {
+    const [year, month] = post.date.split("-");
+    const key = `${year}-${month}`;
+    let m = months.get(key);
+    if (!m) {
+      m = { year, month, key, href: `/dispatches/${year}/${month}`, posts: [] };
+      months.set(key, m);
+    }
+    m.posts.push(post);
+  }
+  return [...months.values()].sort((a, b) => b.key.localeCompare(a.key));
+}

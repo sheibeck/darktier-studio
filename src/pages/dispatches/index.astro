@@ -1,13 +1,14 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { getDispatches } from "../../lib/dispatches";
-import { newsDateLabel, newsTagClass } from "../../lib/display";
+import DispatchArchive from "../../components/dispatches/DispatchArchive.astro";
+import { getDispatchMonths } from "../../lib/dispatches";
 
-// The Dispatches blog index: every visible post, newest first, each linking to
-// its own page at /dispatches/<slug>. Posts come from the admin editor and from
+// The Dispatches blog index: the newest month that has posts, with a
+// year/month picker linking to every month's archive page at
+// /dispatches/<year>/<month>. Posts come from the admin editor and from
 // src/data/dispatches/*.md (see src/lib/dispatches.ts). New posts go live on
 // the next deploy.
-const posts = await getDispatches();
+const months = await getDispatchMonths();
 ---
 <Layout
   title="Dispatches"
@@ -24,22 +25,7 @@ const posts = await getDispatches();
     </section>
 
     <section style="padding:0 0 84px">
-      {posts.length === 0 && <p class="privacy-meta">No dispatches yet. Check back soon.</p>}
-      <div class="dispatch-feed">
-        {posts.map((p) => (
-          <article class="dispatch">
-            <div class="dispatch-meta">
-              <span class={newsTagClass(p.tag)}>{p.tag}</span>
-              <span class="dispatch-date"><time datetime={p.date}>{newsDateLabel(p.date)}</time> · {p.author}</span>
-            </div>
-            <h2 class="dispatch-title"><a href={`/dispatches/${p.slug}`}>{p.title}</a></h2>
-            <p class="dispatch-body">{p.excerpt}</p>
-            <div style="margin-top:14px">
-              <a href={`/dispatches/${p.slug}`} style="font-size:14px" aria-label={`Read: ${p.title}`}>Read the dispatch ▸</a>
-            </div>
-          </article>
-        ))}
-      </div>
+      <DispatchArchive months={months} current={months[0]} />
     </section>
   </div>
 </Layout>
