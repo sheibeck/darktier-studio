@@ -28,7 +28,26 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "rewrites": [
+      {
+        "source": "/dispatches",
+        "run": { "serviceId": "dispatches", "region": "us-central1" }
+      },
+      {
+        "source": "/dispatches/**",
+        "run": { "serviceId": "dispatches", "region": "us-central1" }
+      }
+    ],
     "headers": [
+      {
+        "source": "/dispatch-shell",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
+      },
       {
         "source": "/assets/**",
         "headers": [

@@ -5,13 +5,16 @@ of posts with a year/month picker; each month has its own archive page at
 `/dispatches/<year>/<month>`. Every post gets its own page at `/dispatches/<slug>`, an entry in the RSS feed at `/dispatches/rss.xml`, and the latest
 five show in the Dispatches band on the homepage.
 
-There are two ways to post. Both end up in the same feed.
+Posts live in the Firestore `news` collection and the pages are rendered from it on request, so
+**publishing a post never needs a site deploy**.
 
 | Who | How | Goes live |
 |-----|-----|-----------|
-| The owner | `/admin` → **Write dispatches** | Homepage right away; the post's own page and RSS entry on the next deploy |
-| Scripts and contributors (e.g. the Delve, Die, Repeat weekly tips) | The posting API (below), no PR needed | Homepage right away; own page and RSS entry on the next deploy |
-| Contributors who prefer git | A Markdown file in `src/data/dispatches/`, merged to `main` | On the next deploy (`npm run deploy`) |
+| The owner | `/admin` → **Write dispatches** | Within about a minute |
+| Scripts and contributors (e.g. the Delve, Die, Repeat weekly tips) | The posting API (below) | Within about a minute |
+
+A post dated in the future stays private and goes live by itself on that date (Grand Rapids time).
+Edits and hidden posts also take effect within about a minute.
 
 ## Posting with the API
 
@@ -29,7 +32,7 @@ Firestore `news` collection as `/admin`.
 
 JSON fields: `title` and `body` (Markdown) are required; `slug` (defaults to one made from the
 title), `date` (`YYYY-MM-DD`, defaults to today in Grand Rapids), `tag`, `author`, `summary`,
-`image`, `link` and `hidden` are optional and mean the same as the front-matter fields below.
+`image`, `link` and `hidden` are optional and described below.
 Unknown fields are rejected, and errors come back as `{"error": "..."}` with a 4xx status.
 
 ```bash
@@ -46,9 +49,6 @@ curl -X POST "https://us-central1-darktierstudios-b846f.cloudfunctions.net/dispa
   }'
 ```
 
-The site is static, so an API post appears in the homepage feed immediately but gets its own
-`/dispatches/<slug>` page, its month archive entry and its RSS entry on the next site deploy.
-
 ### Setting up the API (one time, owner)
 
 1. Upgrade the Firebase project to the **Blaze** (pay-as-you-go) plan; Cloud Functions require
@@ -62,66 +62,41 @@ To rotate the key, set the secret again and re-run `npm run deploy:api`.
 Local test: put `DISPATCH_API_KEY=anything` in `functions/.secret.local` (git-ignored), then
 `npx firebase emulators:start --only functions,firestore`; unit tests: `npm --prefix functions test`.
 
-## Writing a post as a Markdown file
-
-1. Create `src/data/dispatches/<slug>.md`. The file name is the URL: lowercase words joined by
-   dashes, e.g. `ddr-tip-dont-fight-the-first-room.md` → `/dispatches/ddr-tip-dont-fight-the-first-room`.
-   Pick a name that won't collide with another post (prefixing the series, like `ddr-tip-`, helps).
-2. Start it with front matter, then the body in Markdown:
-
-```markdown
----
-title: "Weekly tip: don't fight the first room"
-date: 2026-12-21
-tag: Tips
-author: The Delve, Die, Repeat team
-summary: Retreat is a strategy. Here's when to take the stairs instead of the fight.
----
-
-The first room is where most runs end. **Don't take every fight.**
-
-## When to run
-
-- Your hero rolled badly.
-- The room is guarded by something with a name.
-
-[Get Delve, Die, Repeat on Google Play](/delve-die-repeat)
-```
-
-3. Commit it on a branch, open a pull request against `main`, and ask Sterling to merge and
-   deploy. The post is live once the deploy finishes.
-
-### Front matter
+## Fields
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| `title` | yes | Quote it if it contains a colon. |
-| `date` | yes | `YYYY-MM-DD`. A post dated in the future is held back and goes out with the first deploy on or after that date (Grand Rapids time). |
+| `title` | yes | |
+| `body` | yes | Markdown: blank line between paragraphs, `##` / `###` headings (the title is already the page's `#`), `-` lists, `**bold**`, `[links](https://…)` and images. Link to pages on this site with paths like `/delve-die-repeat`. Scripts and embeds are stripped. |
+| `date` | no | `YYYY-MM-DD`. A future date schedules the post. |
 | `tag` | no | `News` (default), `Playtest call`, `Release` or `Tips`. Weekly tips use `Tips`. |
 | `author` | no | The byline. Defaults to "Darktier Studios". |
 | `summary` | no | One or two sentences for the feed card, RSS and link previews. Defaults to the start of the body. |
-| `image` | no | A site path such as `/assets/dispatches/tip-12.jpg`. Put the file under `public/assets/dispatches/`. Used at the top of the post and as the share image (1200×630 looks best). |
+| `image` | no | An `https://` URL, or a site path such as `/assets/dispatches/tip-12.jpg` (a file added to the site itself does need a deploy). Used at the top of the post and as the share image (1200×630 looks best). |
 | `link` | no | An external URL shown as "Read more ▸" at the end of the post. |
 | `hidden` | no | `true` keeps the post off the site without deleting it. |
 
-### Body
+## How the pages are served
 
-Standard Markdown: blank line between paragraphs, `##` / `###` headings (the title is already
-the page's `#`), `-` lists, `**bold**`, `[links](https://…)`, and images. Link to other pages on
-the site with paths like `/delve-die-repeat` or `/games`.
+Firebase Hosting sends `/dispatches` and `/dispatches/**` to the `dispatches` Cloud Function
+(`rewrites` in `firebase.json`). The function reads the posts, fetches the site's page shell
+(`/dispatch-shell`, an Astro page with placeholders) and returns finished HTML, so link previews
+and search engines see each post's own title, description and image. Hosting caches each page for
+30 seconds.
 
-### Checks
-
-The build fails with a `[dispatches]` error naming the file if the file name, `title`, `date` or
-`tag` is wrong, so a broken post can't go out by accident. Run `npm run build` (or `npm run dev`
-and open `/dispatches`) to preview before opening the PR.
+- Changes to the blog's markup, RSS or posting API: `npm run deploy:api`.
+- Changes to the layout, nav or styles: the normal site deploy; the blog picks them up by itself.
+- **The function must be deployed before the first site deploy that has the rewrite**, or
+  `/dispatches` has nothing behind it.
+- The rewrite names the function's Cloud Run service (`run`) so that the hosting-only service
+  account can deploy it. The Hosting emulator sends `run` rewrites to production; to try local
+  changes to the function, use the tests or its own emulator URL
+  (`http://127.0.0.1:5001/<project>/us-central1/dispatches/<slug>`, with Hosting also running).
+- `astro dev` doesn't serve `/dispatches`.
 
 ## Code map
 
-- `functions/index.js`, `functions/dispatch.js` — the posting API and its validation.
-
-- `src/lib/dispatches.ts` — merges admin (Firestore `news`) posts and Markdown files, renders
-  bodies, holds back future-dated posts. If both use the same slug, the admin post wins.
-- `src/pages/dispatches/index.astro`, `[year]/[month].astro`, `[slug].astro`, `rss.xml.ts` — the blog pages and feed;
-  `src/components/dispatches/DispatchArchive.astro` — the month listing + picker.
-- `src/components/live/DispatchesLive.tsx` — the homepage band (refreshes admin posts live).
+- `functions/index.js` — both functions; `functions/dispatch.js` — API validation;
+  `functions/blog.js` — blog pages, RSS and sitemap. Tests: `npm --prefix functions test`.
+- `src/pages/dispatch-shell.astro` — the page shell and blog styles.
+- `src/lib/dispatches.ts`, `src/components/live/DispatchesLive.tsx` — the homepage band.

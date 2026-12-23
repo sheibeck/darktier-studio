@@ -3,3 +3,4 @@ Allow: /
 Disallow: /admin
 
 Sitemap: https://darktierstudios.com/sitemap-index.xml
+Sitemap: https://darktierstudios.com/dispatches/sitemap.xml

@@ -22,8 +22,9 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      // /admin is a private editor — keep it out of the sitemap and out of search.
-      filter: (page) => !page.includes("/admin"),
+      // /admin is a private editor and /dispatch-shell is a template — keep both
+      // out. Blog posts have their own live sitemap at /dispatches/sitemap.xml.
+      filter: (page) => !page.includes("/admin") && !page.includes("/dispatch-shell"),
     }),
     icon({
       include: {

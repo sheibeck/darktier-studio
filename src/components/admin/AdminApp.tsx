@@ -317,7 +317,7 @@ export default function AdminApp() {
         kicker="Dispatches"
         title="Write dispatches"
         singular="post"
-        description="The studio blog. Each post gets its own page at /dispatches/<slug> and an RSS entry; the homepage shows the latest five. New posts show on the homepage right away, but their own page appears on the next Publish (deploy)."
+        description="The studio blog. Each post gets its own page at /dispatches/<slug> and an RSS entry; the homepage shows the latest five. Saved posts are live within about a minute, no deploy needed. A post with a future date goes live by itself on that day."
         columns={newsColumns}
         fields={newsFields}
         requiredKey="title"
