@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "main": "index.js",
-  "description": "Cloud Functions for darktierstudios.com: the Dispatches posting API.",
+  "description": "Cloud Functions for darktierstudios.com: the Dispatches blog pages and posting API.",
   "engines": {
     "node": "22"
   },
@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "firebase-admin": "^14.2.0",
-    "firebase-functions": "^7.4.1"
+    "firebase-functions": "^7.4.1",
+    "marked": "^18.4.4",
+    "sanitize-html": "^2.19.0"
   }
 }

@@ -7,12 +7,10 @@ import FeaturedLive from "../components/live/FeaturedLive.tsx";
 import DispatchesLive from "../components/live/DispatchesLive.tsx";
 
 const featured = await getFeaturedGames(3);
-const allDispatches = await getDispatches();
 // The island only needs the feed fields; keep the full bodies out of the page.
-const dispatches = allDispatches.slice(0, 5).map(({ slug, title, date, tag, author, excerpt, link, source }) => ({
-  slug, title, date, tag, author, excerpt, link: link ?? null, source,
+const dispatches = (await getDispatches()).slice(0, 5).map(({ slug, title, date, tag, author, excerpt }) => ({
+  slug, title, date, tag, author, excerpt,
 }));
-const builtSlugs = allDispatches.map((d) => d.slug);
 ---
 <Layout
   title={site.name}
@@ -101,7 +99,7 @@ const builtSlugs = allDispatches.map((d) => d.slug);
     <!-- Dispatches — latest five posts from the blog at /dispatches -->
     <section id="dispatches" style="padding:0 0 70px">
       <p style="font-size:13px;letter-spacing:0.22em;text-transform:uppercase;color:var(--color-accent);margin:0 0 28px">Dispatches</p>
-      <DispatchesLive initial={dispatches} pages={builtSlugs} client:load />
+      <DispatchesLive initial={dispatches} client:load />
       <p style="margin:28px 0 0;font-size:14px"><a href="/dispatches">All dispatches ▸</a> · <a href="/dispatches/rss.xml">RSS</a></p>
     </section>
   </div>

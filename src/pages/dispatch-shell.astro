@@ -1,0 +1,41 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+// The empty page the blog is poured into. The `dispatches` Cloud Function
+// (functions/blog.js) fetches this built page, swaps the DISPATCH_SHELL_*
+// placeholders for a post from Firestore and serves it at /dispatches/**. So
+// posts go live without a deploy, but still use this site's layout and styles.
+//
+// The placeholders must match TOKENS in functions/blog.js. This page isn't
+// linked, is left out of the sitemap, and gets an X-Robots-Tag: noindex header
+// in firebase.json (not `noindex` here, which the real posts would inherit).
+---
+<Layout
+  title="DISPATCH_SHELL_TITLE"
+  description="DISPATCH_SHELL_DESCRIPTION"
+  image="/DISPATCH_SHELL_IMAGE"
+  current="/dispatches"
+>
+  <Fragment slot="head" set:html="<!--DISPATCH_SHELL_HEAD-->" />
+  <Fragment set:html="<!--DISPATCH_SHELL_BODY-->" />
+</Layout>
+
+<style is:global>
+  .dispatch-post { padding-bottom: 84px; }
+  .dispatch-post img { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+  .dispatch-hero { display: block; margin: 0 0 28px; }
+  .dispatch-pager { display: flex; justify-content: space-between; gap: 21px; flex-wrap: wrap; margin: 42px 0 16px; padding-top: 21px; border-top: 1px solid var(--color-neutral-700); font-size: 14px; }
+  .archive-picker { display: flex; flex-direction: column; gap: 12px; margin: 0 0 42px; max-width: 760px; }
+  .archive-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .archive-chip {
+    font-size: 13px; letter-spacing: 0.06em; padding: 5px 12px; border-radius: var(--radius-md);
+    border: 1px solid var(--color-neutral-700); color: var(--color-text); text-decoration: none;
+    font-feature-settings: 'tnum' 1; transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  a.archive-chip:hover { border-color: var(--color-accent-700); color: var(--color-accent); }
+  .archive-chip.is-current { border-color: var(--color-accent); color: var(--color-accent); }
+  .archive-chip.is-empty { color: color-mix(in srgb, var(--color-text) 30%, transparent); border-color: transparent; }
+  .archive-heading { font-size: 21px; margin: 0 0 21px; }
+  .archive-heading span { font-size: 14px; color: color-mix(in srgb, var(--color-text) 55%, transparent); font-weight: normal; }
+  .archive-pager { display: flex; justify-content: space-between; gap: 21px; flex-wrap: wrap; max-width: 760px; margin: 42px 0 0; padding-top: 21px; border-top: 1px solid var(--color-neutral-700); font-size: 14px; }
+</style>
