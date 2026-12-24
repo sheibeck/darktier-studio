@@ -33,7 +33,8 @@ import Layout from "../layouts/Layout.astro";
     font-feature-settings: 'tnum' 1; transition: border-color 0.15s ease, color 0.15s ease;
   }
   a.archive-chip:hover { border-color: var(--color-accent-700); color: var(--color-accent); }
-  .archive-chip.is-current { border-color: var(--color-accent); color: var(--color-accent); }
+  /* Filled, so it can't be mistaken for the other months that have posts. */
+  .archive-chip.is-current, a.archive-chip.is-current:hover { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-bg); }
   .archive-chip.is-empty { color: color-mix(in srgb, var(--color-text) 30%, transparent); border-color: transparent; }
   .archive-heading { font-size: 21px; margin: 0 0 21px; }
   .archive-heading span { font-size: 14px; color: color-mix(in srgb, var(--color-text) 55%, transparent); font-weight: normal; }
