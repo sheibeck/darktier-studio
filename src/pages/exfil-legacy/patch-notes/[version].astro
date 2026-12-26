@@ -1,0 +1,63 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import { site } from "../../../data/site";
+import { getPatchNotes, type PatchNotes } from "../../../lib/exfilPatchNotes";
+
+// One page per released version of EXFIL Legacy, from
+// src/data/exfil-patch-notes/<version>.md (see src/lib/exfilPatchNotes.ts).
+// The file's own "# EXFIL Legacy <version>" is the page's h1.
+export async function getStaticPaths() {
+  const all = await getPatchNotes();
+  return all.map((notes, i) => ({
+    params: { version: notes.version },
+    props: { notes, latest: i === 0, all: all.map((n) => n.version) },
+  }));
+}
+
+interface Props {
+  notes: PatchNotes;
+  latest: boolean;
+  all: string[];
+}
+
+const { notes, latest, all } = Astro.props;
+const others = all.filter((v) => v !== notes.version);
+---
+<Layout
+  title={`Patch notes ${notes.version} — EXFIL Legacy`}
+  description={`What changed in EXFIL Legacy ${notes.version}, the offline Android game of military heroism from Darktier Studios.`}
+  image="/assets/exfil-legacy/og.jpg"
+  current="/games"
+>
+  <div class="container">
+    <section style="padding:84px 0 28px">
+      <p class="kicker">EXFIL Legacy · patch notes</p>
+      <h1 style="font-size:clamp(40px,6vw,72px);line-height:1.04;letter-spacing:-0.02em;margin:0 0 0 -0.06em">{notes.title}</h1>
+      <p class="privacy-meta">{latest ? "Latest version" : "Earlier version"} · {site.legalName}</p>
+    </section>
+
+    <article class="privacy xf-notes">
+      <Fragment set:html={notes.html} />
+
+      <h2>More</h2>
+      <p>
+        <a href="/exfil-legacy/patch-notes">All patch notes</a>
+        {others.length > 0 && (
+          <Fragment>
+            {" · Other versions: "}
+            {others.map((v, i) => (
+              <Fragment>{i > 0 && ", "}<a href={`/exfil-legacy/patch-notes/${v}`}>{v}</a></Fragment>
+            ))}
+          </Fragment>
+        )}
+        <br />
+        <a href="/exfil-legacy">Back to EXFIL Legacy</a>
+      </p>
+    </article>
+  </div>
+</Layout>
+
+<style>
+  /* Notes lines are old → new pairs; let long ones wrap cleanly on a phone. */
+  .xf-notes { overflow-wrap: break-word; }
+</style>

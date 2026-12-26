@@ -14,6 +14,9 @@ export const site = {
   // External destinations
   gameCrafter: "https://www.thegamecrafter.com/designers/sterling-heibeck",
   ddrPlay: "https://play.google.com/store/apps/details?id=com.darktierstudiosllc.delvedierepeat",
+  // EXFIL Legacy's Play listing. Empty until the game is public there; once set,
+  // /exfil-legacy swaps "Coming to Google Play" for the store button.
+  exfilPlay: "" as string,
   // Default social share image (1200x630), added in the SEO phase.
   ogImage: "/assets/og-default.png",
 } as const;

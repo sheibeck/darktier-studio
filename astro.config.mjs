@@ -10,6 +10,9 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   site: "https://darktierstudios.com",
   trailingSlash: "ignore",
+  // Astro 7's default ("jsx") drops the space where a line of text ends right
+  // before a link or bold word. `true` keeps it.
+  compressHTML: true,
   build: {
     // Emit `about.html` rather than `about/index.html` — cleaner on Firebase Hosting.
     format: "file",

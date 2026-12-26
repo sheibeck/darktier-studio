@@ -19,6 +19,7 @@
     "deploy:api": "firebase deploy --only functions",
     "seed": "node --experimental-strip-types scripts/seed-firestore.ts",
     "feature-ddr": "node --experimental-strip-types scripts/feature-ddr.ts",
+    "add-exfil": "node --experimental-strip-types scripts/add-exfil.ts",
     "seed:tools": "node --experimental-strip-types scripts/seed-tools.ts",
     "emulators": "firebase emulators:start",
     "test:rules": "firebase emulators:exec --only firestore --project demo-darktier-rules --config firebase.test.json \"node --experimental-strip-types --test scripts/rules.test.ts\""

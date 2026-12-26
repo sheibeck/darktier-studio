@@ -108,6 +108,7 @@ None yet.
 | 260819-uo5 | Remove the unused GitHub Actions deploy pipeline | 2026-08-19 | 3e02af8 | [260819-uo5-remove-unused-github-actions-deploy-pipe](./quick/260819-uo5-remove-unused-github-actions-deploy-pipe/) |
 | 5 | Redirect Firebase default domains to canonical darktierstudios.com; clear all astro check type errors | 2026-08-24 | f23587d | — |
 | 6 | Feature Delve, Die, Repeat in the home page Sitrep band (Play link) | 2026-11-04 | 122d6d3 | — |
+| 7 | EXFIL Legacy page, privacy policy, terms, patch notes and Vault entry | 2026-12-26 | — | [261226-exfil-legacy-pages](./quick/261226-exfil-legacy-pages/) |
 
 ## Deferred Items
 

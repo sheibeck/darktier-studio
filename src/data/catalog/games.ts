@@ -18,6 +18,13 @@ export const games: Game[] = [
     order: -1,
   },
   {
+    slug: "exfil-legacy", name: "EXFIL Legacy", type: "Mobile game", pub: "dev",
+    page: "/exfil-legacy", showcase: false, img: "/assets/exfil-legacy/featured-card.webp",
+    synopsis:
+      "Get in, finish the mission, get everyone out. The EXFIL board game as a single-player Android campaign, where wounds, promotions and losses carry from one mission to the next. The first mission is free, and it plays offline with no ads.",
+    order: -0.5,
+  },
+  {
     slug: "charlie-mike", name: "Charlie Mike", type: "TTRPG", pub: "dev",
     app: "https://charlie-mike-428f0.web.app/", isNew: true, showcase: true, img: "/assets/covers/charlie-mike.jpg",
     synopsis:

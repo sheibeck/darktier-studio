@@ -1,0 +1,72 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import { site } from "../../../data/site";
+import { getPatchNotes } from "../../../lib/exfilPatchNotes";
+
+// Patch notes index for EXFIL Legacy: the newest version's notes in
+// full, then every version newest first, each linking to its own page at
+// /exfil-legacy/patch-notes/<version>. Source files live in
+// src/data/exfil-patch-notes/ (see src/lib/exfilPatchNotes.ts).
+const all = await getPatchNotes();
+const newest = all[0];
+---
+<Layout
+  title="Patch notes — EXFIL Legacy"
+  description="Patch notes for EXFIL Legacy, the offline Android game of military heroism from Darktier Studios: what changed in each version, old rule to new."
+  image="/assets/exfil-legacy/og.jpg"
+  current="/games"
+>
+  <div class="container">
+    <section style="padding:84px 0 28px">
+      <p class="kicker">EXFIL Legacy · patch notes</p>
+      <h1 style="font-size:clamp(40px,6vw,72px);line-height:1.04;letter-spacing:-0.02em;margin:0 0 0 -0.06em">Patch notes</h1>
+      <p class="privacy-meta">
+        {newest ? `Latest: version ${newest.version}` : "No releases yet"} · {site.legalName}
+      </p>
+    </section>
+
+    <article class="privacy xf-notes">
+      <p class="privacy-lede">
+        {newest
+          ? "What changed in each version of EXFIL Legacy."
+          : "EXFIL Legacy isn't out yet. The notes for each version will be listed here from its first release on Google Play."}
+      </p>
+
+      {newest && (
+        <Fragment>
+          <p class="xf-notes-version">
+            <a href={`/exfil-legacy/patch-notes/${newest.version}`}>{newest.title}</a>
+          </p>
+          <Fragment set:html={newest.html} />
+        </Fragment>
+      )}
+
+      {newest && (
+        <Fragment>
+          <h2>All versions</h2>
+          <ul>
+            {all.map((n, i) => (
+              <li>
+                <a href={`/exfil-legacy/patch-notes/${n.version}`}>{n.title}</a>{i === 0 && " (latest)"}
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      )}
+
+      <p><a href="/exfil-legacy">Back to EXFIL Legacy</a></p>
+    </article>
+  </div>
+</Layout>
+
+<style>
+  .xf-notes { overflow-wrap: break-word; }
+  .xf-notes-version {
+    margin: 0 0 -14px;
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .xf-notes-version a { color: var(--color-accent); text-decoration: none; }
+  .xf-notes-version a:hover { text-decoration: underline; }
+</style>
