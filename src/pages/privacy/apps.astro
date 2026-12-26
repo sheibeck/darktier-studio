@@ -3,7 +3,8 @@ import Layout from "../../layouts/Layout.astro";
 import { site } from "../../data/site";
 import CompeteOff from "../../components/CompeteOff.astro";
 
-// Stand-alone privacy policy for the mobile apps we publish on Google Play.
+// Stand-alone privacy policy for Delve, Die, Repeat on Google Play. EXFIL Legacy
+// has its own at /privacy/exfil-legacy.
 // This is the URL entered in Play Console's store listing, so it must be a
 // complete policy on its own. The website has its own policy at /privacy
 // (it runs analytics; this doesn't). Describes Delve, Die, Repeat 2.6 (checked
@@ -15,7 +16,7 @@ import CompeteOff from "../../components/CompeteOff.astro";
 // when the player taps Send, with a per-player cooldown and daily cap. The Play Console Data safety record lives in the game repo at
 // store-listing/LISTING.md (mazeworld); the "Data safety summary" section
 // below must match it.
-const effective = "October 10, 2026";
+const effective = "December 26, 2026";
 // The address Google Play lists as the developer contact. Change here only.
 const contact = "darktierstudios@gmail.com";
 ---
@@ -40,8 +41,10 @@ const contact = "darktierstudios@gmail.com";
 
       <h2>Who this covers</h2>
       <p>
-        This policy applies to the mobile apps published by {site.legalName} on Google Play — currently
-        <strong>Delve, Die, Repeat</strong> (package <code>com.darktierstudiosllc.delvedierepeat</code>).
+        This policy applies to <strong>Delve, Die, Repeat</strong> (package
+        <code>com.darktierstudiosllc.delvedierepeat</code>), published by {site.legalName} on Google Play.
+        “Our apps” below means that game. <strong>EXFIL Legacy</strong> has no leaderboard, sign-in, or bug
+        reports, and is covered by <a href="/privacy/exfil-legacy">its own privacy policy</a>.
         Our website and browser-based tools are covered separately by the
         <a href="/privacy">website privacy policy</a>.
       </p>

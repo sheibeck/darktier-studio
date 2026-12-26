@@ -20,18 +20,20 @@ const bugSubject = encodeURIComponent("Delete my Delve, Die, Repeat bug report")
     <section style="padding:84px 0 28px">
       <p class="kicker">Darktier Studios · legal · Google Play apps</p>
       <h1 style="font-size:clamp(40px,6vw,72px);line-height:1.04;letter-spacing:-0.02em;margin:0 0 0 -0.06em">Delete your data</h1>
-      <p class="privacy-meta">Applies to <strong>Delve, Die, Repeat</strong> (<code>com.darktierstudiosllc.delvedierepeat</code>) · {site.legalName}</p>
+      <p class="privacy-meta">Applies to <strong>Delve, Die, Repeat</strong> and <strong>EXFIL Legacy</strong> · {site.legalName}</p>
     </section>
 
     <article class="privacy">
       <p class="privacy-lede">
-        We keep one small database on Google Firebase for two things: your <strong>leaderboard runs</strong>
+        <strong>EXFIL Legacy</strong> sends us no game data, so there is nothing for us to delete:
+        <a href="#exfil-legacy">what it keeps on your phone</a>. For <strong>Delve, Die, Repeat</strong>, we
+        keep one small database on Google Firebase for two things: your <strong>leaderboard runs</strong>
         and the <strong>Google Play Games name</strong> shown beside them, both sent only while the in-game
         <strong>Compete</strong> setting is on, and a <strong>bug report</strong> you chose to send. Delete
         either one yourself in about a minute, right from the game.
       </p>
 
-      <h2>Delete your leaderboard data</h2>
+      <h2>Delve, Die, Repeat: delete your leaderboard data</h2>
       <ol>
         <li>In the game, open the account block — the ☰ menu in the dungeon, or the corner chip on the
           title screen.</li>
@@ -72,14 +74,27 @@ const bugSubject = encodeURIComponent("Delete my Delve, Die, Repeat bug report")
 
       <h2>Everything else is already yours</h2>
       <p>
-        Your current run, local run history, personal bests, and settings live only on your device.
+        In Delve, Die, Repeat, your current run, local run history, personal bests, and settings live only on your device.
         Uninstalling the app deletes them. We keep one small database on Google Firebase for the public
         leaderboard and bug reports, nothing else — so apart from runs you sent to the leaderboard, the
         board name beside them, and a bug report you chose to send, there is nothing further for us to
         erase.
       </p>
 
-      <h2>Need help?</h2>
+      <h2 id="exfil-legacy">EXFIL Legacy</h2>
+      <p>
+        EXFIL Legacy (<code>com.darktierstudiosllc.exfil</code>) has no account and sends us no game data, so
+        there is nothing for us to delete. Your campaign, saves, and settings are on your device: uninstall the
+        game or clear its storage in Android's settings to remove them. If you use Android backup, you can
+        delete that backup in your Google account.
+      </p>
+      <p>
+        Google keeps your purchase record in your Google Play order history. Questions:
+        <a href={`mailto:${contact}`}>{contact}</a>. Full policy:
+        <a href="/privacy/exfil-legacy">EXFIL Legacy privacy policy</a>.
+      </p>
+
+      <h2>Need help with Delve, Die, Repeat?</h2>
       <p>
         If you can't use ERASE MY RUNS — for example, you've already uninstalled the game — email
         <a href={`mailto:${contact}?subject=${subject}`}>{contact}</a> with your Google Play Games name,
@@ -88,7 +103,7 @@ const bugSubject = encodeURIComponent("Delete my Delve, Die, Repeat bug report")
       </p>
 
       <p>
-        Full policy: <a href="/privacy/apps">privacy policy for our apps</a>.
+        Full policies: <a href="/privacy/apps">Delve, Die, Repeat</a> · <a href="/privacy/exfil-legacy">EXFIL Legacy</a>.
       </p>
     </article>
   </div>

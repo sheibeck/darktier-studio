@@ -175,6 +175,7 @@ a:hover { color: var(--color-accent); }
 }
 .privacy {
   max-width: 66ch;
+  overflow-wrap: anywhere;
   padding: 0 0 84px;
   font-size: 16px;
   line-height: 28px;

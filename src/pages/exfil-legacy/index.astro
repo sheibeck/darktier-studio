@@ -1,0 +1,153 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { site } from "../../data/site";
+import { getPatchNotes } from "../../lib/exfilPatchNotes";
+
+// Home page for EXFIL Legacy, the Android version of the EXFIL board game.
+// Keep the claims here in step with the Google Play listing and with
+// /privacy/exfil-legacy. site.exfilPlay is empty until the game is public.
+const playUrl = site.exfilPlay;
+const hasNotes = (await getPatchNotes()).length > 0;
+
+const features = [
+  { h: "The clock is always running", p: "Every mission gives you a set number of hours. Reach the objective, finish it, and get to the EXFIL before they run out." },
+  { h: "Your cards are your health", p: "The gear in an Operator's pack is also what keeps them standing. Damage takes cards away, so every rifle, vest and grenade is worth protecting." },
+  { h: "What happens in the field stays with you", p: "Operators earn promotions and carry wounds from one mission to the next. Lose one for good and the campaign goes on without them." },
+  { h: "Protect the people caught in it", p: "Non-combatant deaths raise hostility in the region, and later missions there get harder. Lose nobody and you can bring it back down." },
+  { h: "Sealed packages", p: "As the campaign unfolds, you open packages with new Operators, equipment and threats. What's inside changes the missions that follow." },
+  { h: "First mission free", p: "Play Ghazni for free. One purchase, $4.99 in the U.S., unlocks the full campaign. It is not a subscription. No ads, no accounts, and it plays offline." },
+];
+
+const shots = [
+  { src: "01-map", alt: "A hex map of the Ghazni mission with four Operators, the mission clock and a hand of cards" },
+  { src: "02-attack", alt: "Choosing an attack for John against three hostiles" },
+  { src: "03-exchange", alt: "The result of an exchange: damage, cover and a civilian in danger" },
+  { src: "04-campaign", alt: "The campaign map of Afghanistan with finished, open and locked missions" },
+];
+
+const appLd = {
+  "@context": "https://schema.org",
+  "@type": "MobileApplication",
+  name: "EXFIL Legacy",
+  operatingSystem: "Android",
+  applicationCategory: "GameApplication",
+  url: new URL("/exfil-legacy", site.url).href,
+  image: new URL("/assets/exfil-legacy/og.jpg", site.url).href,
+  publisher: { "@type": "Organization", name: site.legalName, url: site.url },
+  description: "A single-player tactical campaign for Android, based on the EXFIL board game.",
+  ...(playUrl && { installUrl: playUrl }),
+};
+---
+<Layout
+  title="EXFIL Legacy — a tactical campaign for Android"
+  description="EXFIL Legacy is the EXFIL board game as a single-player Android campaign: get in, finish the mission, get everyone out. First mission free, no ads, plays offline. From Darktier Studios."
+  image="/assets/exfil-legacy/og.jpg"
+  current="/games"
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(appLd)} />
+
+  <header class="xf-hero">
+    <picture>
+      <source media="(max-width: 720px)" srcset="/assets/exfil-legacy/featured-card.webp" width="1000" height="1250" />
+      <img class="xf-hero-art" src="/assets/exfil-legacy/featured.webp" width="1800" height="879"
+      alt="The EXFIL Legacy logo over desert mountains at sunset, with a helicopter in silhouette" />
+    </picture>
+    <div class="xf-hero-fade" aria-hidden="true"></div>
+  </header>
+
+  <div class="container">
+    <section class="xf-intro">
+      <img class="xf-icon" src="/assets/exfil-legacy/icon.webp" width="96" height="96" alt="EXFIL Legacy app icon" />
+      <div>
+        <p class="kicker">Darktier Studios · Android</p>
+        <h1 class="xf-title">EXFIL Legacy</h1>
+        <p class="xf-tag">A game of military heroism.</p>
+        <p class="xf-lede">
+          Lead four Operators through a fictional campaign of 14 missions in Afghanistan. Get in, complete the
+          objective, and get everyone out before the clock runs down. It is the <strong>EXFIL</strong> board
+          game, rebuilt as a single-player game for your phone.
+        </p>
+        <div class="xf-cta">
+          {playUrl
+            ? <a class="btn btn-primary" href={playUrl} target="_blank" rel="noopener">Get it on Google Play</a>
+            : <span class="xf-soon">Coming to Google Play</span>}
+          <a class="btn btn-secondary" href="/games#exfil">See the board game</a>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-rule" />
+
+    <section class="xf-features" aria-label="About the game">
+      {features.map((f) => (
+        <article class="xf-feature">
+          <h2>{f.h}</h2>
+          <p>{f.p}</p>
+        </article>
+      ))}
+    </section>
+
+    <section class="xf-shots" aria-label="Screenshots">
+      {shots.map((s) => (
+        <img src={`/assets/exfil-legacy/shots/${s.src}.webp`} alt={s.alt} loading="lazy" width="540" height="960" />
+      ))}
+    </section>
+
+    <nav class="xf-legal" aria-label="EXFIL Legacy legal">
+      {hasNotes && <a href="/exfil-legacy/patch-notes">Patch notes</a>}
+      <a href="/exfil-legacy/terms">Terms of Service</a>
+      <a href="/privacy/exfil-legacy">Privacy Policy</a>
+      <a href="/privacy/delete-data#exfil-legacy">Delete your data</a>
+      <a href="mailto:darktierstudios@gmail.com">Contact</a>
+      <span>EXFIL Legacy © 2026 {site.legalName}</span>
+    </nav>
+    <p class="xf-note">
+      EXFIL Legacy is a work of fiction. Its missions, characters and events are invented. Some images come from
+      the U.S. Department of Defense. The appearance of U.S. Department of Defense visual information does
+      not imply or constitute endorsement.
+    </p>
+  </div>
+</Layout>
+
+<style>
+  .xf-hero { position: relative; max-height: 72vh; overflow: hidden; }
+  .xf-hero-art { display: block; width: 100%; height: auto; min-height: 280px; object-fit: cover; }
+  .xf-hero-fade {
+    position: absolute; inset: auto 0 0 0; height: 45%;
+    background: linear-gradient(to bottom, transparent, var(--color-bg));
+  }
+  .xf-intro {
+    display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start;
+    margin-top: -48px; position: relative; padding-bottom: 56px;
+  }
+  .xf-icon { border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  .xf-title { font-size: clamp(40px, 6vw, 76px); line-height: 1.02; letter-spacing: -0.02em; margin: 0; }
+  .xf-tag { margin: 12px 0 0; font-size: clamp(18px, 2.2vw, 24px); color: #e08a45; }
+  .xf-lede { max-width: 62ch; font-size: 18px; line-height: 30px; margin: 20px 0 0; }
+  .xf-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+  .xf-soon { font-size: 16px; font-weight: 600; color: #e08a45; }
+
+  .xf-features {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 36px 40px; padding: 56px 0;
+  }
+  .xf-feature h2 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; }
+  .xf-feature p { margin: 0; color: color-mix(in srgb, var(--color-text) 78%, transparent); line-height: 1.6; }
+
+  .xf-shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-bottom: 56px; }
+  .xf-shots img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--color-divider); }
+
+  .xf-legal {
+    display: flex; flex-wrap: wrap; gap: 20px; padding: 24px 0 0; border-top: 1px solid var(--color-divider);
+    font-size: 14px;
+  }
+  .xf-legal span, .xf-note { color: color-mix(in srgb, var(--color-text) 62%, transparent); }
+  .xf-note { font-size: 13px; line-height: 1.6; max-width: 70ch; margin: 14px 0 0; padding-bottom: 24px; }
+
+  @media (max-width: 720px) {
+    .xf-shots { grid-template-columns: repeat(2, 1fr); }
+    .xf-hero-art { aspect-ratio: 1; }
+    .xf-hero-fade { height: 20%; }
+    .xf-intro { grid-template-columns: 1fr; margin-top: -32px; }
+    .xf-icon { width: 72px; height: 72px; }
+  }
+</style>
