@@ -5,7 +5,7 @@ import { getPatchNotes } from "../../lib/exfilPatchNotes";
 
 // Home page for EXFIL Legacy, the Android version of the EXFIL board game.
 // Keep the claims here in step with the Google Play listing and with
-// /privacy/exfil-legacy. site.exfilPlay is empty until the game is public.
+// /privacy/exfil-legacy. Don't say what the sealed packages hold: that's a spoiler.
 const playUrl = site.exfilPlay;
 const hasNotes = (await getPatchNotes()).length > 0;
 
@@ -14,7 +14,7 @@ const features = [
   { h: "Your cards are your health", p: "The gear in an Operator's pack is also what keeps them standing. Damage takes cards away, so every rifle, vest and grenade is worth protecting." },
   { h: "What happens in the field stays with you", p: "Operators earn promotions and carry wounds from one mission to the next. Lose one for good and the campaign goes on without them." },
   { h: "Protect the people caught in it", p: "Non-combatant deaths raise hostility in the region, and later missions there get harder. Lose nobody and you can bring it back down." },
-  { h: "Sealed packages", p: "As the campaign unfolds, you open packages with new Operators, equipment and threats. What's inside changes the missions that follow." },
+  { h: "Sealed packages", p: "Your team earns sealed packages as the campaign goes on. What's inside is top secret until you open them." },
   { h: "First mission free", p: "Play Ghazni for free. One purchase, $4.99 in the U.S., unlocks the full campaign. It is not a subscription. No ads, no accounts, and it plays offline." },
 ];
 
@@ -110,10 +110,14 @@ const appLd = {
 </Layout>
 
 <style>
-  .xf-hero { position: relative; max-height: 72vh; overflow: hidden; }
-  .xf-hero-art { display: block; width: 100%; height: auto; min-height: 280px; object-fit: cover; }
+  .xf-hero { position: relative; overflow: hidden; }
+  /* Crops the empty sky and foreground; 26% keeps the rotor and logo in view at any height. */
+  .xf-hero-art {
+    display: block; width: 100%; height: auto; aspect-ratio: 1800 / 520; min-height: 280px; max-height: 56vh;
+    object-fit: cover; object-position: 50% 26%;
+  }
   .xf-hero-fade {
-    position: absolute; inset: auto 0 0 0; height: 45%;
+    position: absolute; inset: auto 0 0 0; height: 32%;
     background: linear-gradient(to bottom, transparent, var(--color-bg));
   }
   .xf-intro {
@@ -145,7 +149,7 @@ const appLd = {
 
   @media (max-width: 720px) {
     .xf-shots { grid-template-columns: repeat(2, 1fr); }
-    .xf-hero-art { aspect-ratio: 1; }
+    .xf-hero-art { aspect-ratio: 1; max-height: 72vh; object-position: center; }
     .xf-hero-fade { height: 20%; }
     .xf-intro { grid-template-columns: 1fr; margin-top: -32px; }
     .xf-icon { width: 72px; height: 72px; }
