@@ -4,14 +4,14 @@ import { site } from "../../data/site";
 
 // Stand-alone privacy policy for EXFIL Legacy: the URL entered in Play Console.
 // Same text as google-play/privacy-text.md in the EXFIL project files; keep it in step
-// with the Data safety form. Never say "no data collected": Google's billing library
-// may send Google diagnostics, which the form declares.
-const effective = "December 26, 2026";
+// with the Data safety form, functions/exfil.js and the game's src/report.ts.
+const effective = "December 27, 2026";
+const bugSubject = encodeURIComponent("Delete my EXFIL Legacy bug report");
 const contact = "darktierstudios@gmail.com";
 ---
 <Layout
   title="Privacy Policy — EXFIL Legacy"
-  description="Privacy policy for EXFIL Legacy, the Android game from Darktier Studios. The game sends us no information about you: your campaign stays on your device, and Google Play handles the purchase."
+  description="Privacy policy for EXFIL Legacy, the Android game from Darktier Studios. Your campaign stays on your device. The game sends us something only if you send a bug report or agree to share mission results, and never your name or an account."
   image="/assets/exfil-legacy/og.jpg"
 >
   <div class="container">
@@ -23,8 +23,9 @@ const contact = "darktierstudios@gmail.com";
 
     <article class="privacy">
       <p class="privacy-lede">
-        <strong>EXFIL Legacy does not send us any information about you.</strong> Your campaign, saved games,
-        and settings stay on your device.
+        <strong>EXFIL Legacy sends us nothing unless you choose to.</strong> Your campaign, saved games, and
+        settings stay on your device. You can send us a bug report, and you can agree to share how your
+        missions end. Neither one includes your name or an account.
       </p>
 
       <h2>Who this covers</h2>
@@ -37,15 +38,49 @@ const contact = "darktierstudios@gmail.com";
 
       <h2>What we collect</h2>
       <p>
-        We collect nothing ourselves. The game has no account or sign-in, no ads, no analytics, and no crash reporting of our own.
-        It does not collect your name, email address, location, contacts, photos, files, device identifiers,
+        Only the two things below, and only if you choose to send them. The game has no account or sign-in, no
+        ads, and no automatic crash reporting of our own. It does not collect your name, email address, location, contacts, photos, files, device identifiers,
         or advertising ID.
+      </p>
+
+      <h2 id="bug-reports">Bug reports</h2>
+      <p>
+        <strong>Report a bug</strong>, in the mission menu and in Settings, sends nothing until you write a
+        report and tap <strong>Send report</strong>. A report contains what you typed, the log of your current
+        or latest mission, the game version, and the browser description your phone gives, which names your
+        phone model, Android version, and browser engine version. Please leave out names and contact details.
+      </p>
+      <p>
+        Reports go through our server on Google Cloud and are kept as issues in a private repository on GitHub,
+        which only we and the services we use to work on the game can read. We use them to find and fix bugs,
+        and keep them for as long as they help us do that. We don't publish them.
+      </p>
+
+      <h2 id="mission-results">Mission results</h2>
+      <p>
+        After your first campaign mission, the game asks whether you want to share mission results. If you
+        agree, it sends us one record when a campaign mission ends: which mission it was, whether it was won
+        or lost and why, hours left, the number of wounds, and the game version. We also note the day it
+        arrived. If you say no, nothing is sent. You can change your answer at any time in Settings.
+      </p>
+      <p>
+        We use these records only to see which missions are too hard or too easy. They are kept in our database
+        on Google Firebase. Each has a random number of its own that is not linked to you, your phone, or your
+        other results, so we cannot tell which records came from whom.
+      </p>
+
+      <h2 id="server">Our server</h2>
+      <p>
+        When the game sends either one, Google Cloud receives your IP address, as any internet service does,
+        and keeps it in its request logs for about 30 days. Our server also holds the address in memory for up to a
+        day to limit how many bug reports one sender can file. We don't store it with a report or a result,
+        and don't use it to find out who or where you are. Everything is encrypted on its way to us.
       </p>
 
       <h2>What stays on your device</h2>
       <p>
-        The game stores your current mission, your campaign, the log of your last mission, your settings, and
-        whether you have bought the full campaign. Uninstalling the game removes this from your device.
+        The game stores your current mission, your campaign, the log of your last mission, your settings, any
+        mission results still waiting to be sent, and whether you have bought the full campaign. Uninstalling the game removes this from your device.
       </p>
       <p>
         If you use Android's own backup, your saves can be included in it. That backup is kept in your own
@@ -79,7 +114,7 @@ const contact = "darktierstudios@gmail.com";
 
       <h2>Permissions</h2>
       <ul>
-        <li><strong>Internet and network state:</strong> used by Google Play's purchase software. Playing works offline.</li>
+        <li><strong>Internet and network state:</strong> used by Google Play's purchase software, and to send a bug report or mission results if you choose to. Playing works offline.</li>
         <li><strong>Google Play billing:</strong> used to buy and restore the full campaign.</li>
         <li><strong>Vibration:</strong> used for feedback when you tap. You can turn it off in Settings.</li>
       </ul>
@@ -94,12 +129,18 @@ const contact = "darktierstudios@gmail.com";
       <h2>Children</h2>
       <p>
         EXFIL Legacy depicts war and is not directed to children. It is meant for ages 16 and over. We do not knowingly collect information from
-        anyone, including children.
+        children.
       </p>
 
       <h2>Deleting your data</h2>
       <p>
-        We hold no game data about you, so there is nothing for us to delete. To remove everything from your
+        To have a bug report deleted, email
+        <a href={`mailto:${contact}?subject=${bugSubject}`}>{contact}</a> with roughly when you sent it and
+        what it said. Shared mission results can't be traced to you, so we can't pick yours out to delete
+        them; you can stop sharing at any time in Settings.
+      </p>
+      <p>
+        To remove everything from your
         device, uninstall the game, or clear its storage in Android's settings. If you use Android backup, you
         can delete that backup in your Google account. The steps are on
         <a href="/privacy/delete-data#exfil-legacy">delete your data</a>.
@@ -111,7 +152,7 @@ const contact = "darktierstudios@gmail.com";
       <h2>Changes to this policy</h2>
       <p>
         If this policy changes, we will post the new version here with a new date. If a future version of the
-        game collects anything, we will update this policy first.
+        game collects anything more, we will update this policy first.
       </p>
 
       <h2>Contact</h2>
