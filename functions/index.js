@@ -1,8 +1,10 @@
-// Two functions for the Dispatches blog:
+// Two functions for the Dispatches blog, and one for the EXFIL Legacy app:
 //
 //   dispatches   serves /dispatches/** (pages, RSS, sitemap) from Firestore, via
 //                the Hosting rewrite in firebase.json. Rendering is in blog.js.
 //   dispatchApi  the posting API, described below.
+//   exfilApi     takes bug reports and mission results from the app (exfil.js,
+//                docs/exfil-reports.md).
 //
 // Posting API: lets scripts and contributors (e.g. the Delve, Die,
 // Repeat weekly tips) post to the blog without admin access or a PR.
@@ -20,8 +22,9 @@
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { onRequest } from "firebase-functions/v2/https";
-import { defineSecret } from "firebase-functions/params";
+import { defineSecret, defineString } from "firebase-functions/params";
 import { SITE, isShell, respond } from "./blog.js";
+import { countUp, createExfilHandler, fileIssue } from "./exfil.js";
 import { ApiError, authorized, newSlug, parsePath, todayISO, validatePost } from "./dispatch.js";
 
 initializeApp();
@@ -151,4 +154,35 @@ export const dispatches = onRequest(
       res.status(503).type("text/plain").send("The dispatches are briefly unavailable. Please try again in a minute.");
     }
   },
+);
+
+// ---------------------------------------------------------------- EXFIL Legacy
+
+const exfilToken = defineSecret("EXFIL_GITHUB_TOKEN");
+const exfilRepo = defineString("EXFIL_REPO", { description: "The GitHub repository that gets the EXFIL bug reports, as owner/name" });
+
+/** Books one in today's total. False when the day is full. */
+const countExfil = (kind) =>
+  db.runTransaction(async (tx) => {
+    const ref = db.doc("exfilLimits/today");
+    const next = countUp((await tx.get(ref)).data(), kind, Date.now());
+    if (next) tx.set(ref, next);
+    return Boolean(next);
+  });
+
+/** Stored under the id the app made for it, so a result sent twice counts once. */
+async function keepResult({ id, ...result }) {
+  await db.doc(`exfilResults/${id}`).create({ ...result, day: todayISO() }).catch((err) => {
+    if (err?.code !== 6) throw err;
+  });
+}
+
+// One instance, because the limit per sender is only in its memory: no address is stored.
+export const exfilApi = onRequest(
+  { invoker: "public", secrets: [exfilToken], cors: false, maxInstances: 1, timeoutSeconds: 60, memory: "256MiB" },
+  createExfilHandler({
+    count: countExfil,
+    keep: keepResult,
+    file: (report) => fileIssue(report, { repo: exfilRepo.value(), token: exfilToken.value() }),
+  }),
 );

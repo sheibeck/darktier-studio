@@ -10,6 +10,7 @@ import CompeteOff from "../../components/CompeteOff.astro";
 // which is the full policy.
 const contact = "darktierstudios@gmail.com";
 const subject = encodeURIComponent("Delete my Delve, Die, Repeat leaderboard runs");
+const exfilBugSubject = encodeURIComponent("Delete my EXFIL Legacy bug report");
 const bugSubject = encodeURIComponent("Delete my Delve, Die, Repeat bug report");
 ---
 <Layout
@@ -25,8 +26,8 @@ const bugSubject = encodeURIComponent("Delete my Delve, Die, Repeat bug report")
 
     <article class="privacy">
       <p class="privacy-lede">
-        <strong>EXFIL Legacy</strong> sends us no game data, so there is nothing for us to delete:
-        <a href="#exfil-legacy">what it keeps on your phone</a>. For <strong>Delve, Die, Repeat</strong>, we
+        <strong>EXFIL Legacy</strong> sends us only a <strong>bug report</strong> you chose to send, and
+        <strong>mission results</strong> if you agreed to share them: <a href="#exfil-legacy">how to delete those</a>. For <strong>Delve, Die, Repeat</strong>, we
         keep one small database on Google Firebase for two things: your <strong>leaderboard runs</strong>
         and the <strong>Google Play Games name</strong> shown beside them, both sent only while the in-game
         <strong>Compete</strong> setting is on, and a <strong>bug report</strong> you chose to send. Delete
@@ -83,8 +84,14 @@ const bugSubject = encodeURIComponent("Delete my Delve, Die, Repeat bug report")
 
       <h2 id="exfil-legacy">EXFIL Legacy</h2>
       <p>
-        EXFIL Legacy (<code>com.darktierstudiosllc.exfil</code>) has no account and sends us no game data, so
-        there is nothing for us to delete. Your campaign, saves, and settings are on your device: uninstall the
+        EXFIL Legacy (<code>com.darktierstudiosllc.exfil</code>) has no account. To have a bug report you
+        sent deleted, email <a href={`mailto:${contact}?subject=${exfilBugSubject}`}>{contact}</a> with roughly
+        when you sent it and what it said. We will delete it and confirm when it's done. Mission results you
+        agreed to share carry nothing that links them to you, so we can't tell which are yours; to stop
+        sharing, turn off <strong>Share mission results</strong> in Settings.
+      </p>
+      <p>
+        Your campaign, saves, and settings are on your device: uninstall the
         game or clear its storage in Android's settings to remove them. If you use Android backup, you can
         delete that backup in your Google account.
       </p>
