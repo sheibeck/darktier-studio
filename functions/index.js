@@ -24,7 +24,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { SITE, isShell, respond } from "./blog.js";
-import { countUp, createExfilHandler, fileIssue } from "./exfil.js";
+import { countUp, createExfilHandler, createLister, fileIssue } from "./exfil.js";
 import { ApiError, authorized, newSlug, parsePath, todayISO, validatePost } from "./dispatch.js";
 
 initializeApp();
@@ -170,11 +170,20 @@ const countExfil = (kind) =>
     return Boolean(next);
   });
 
+const listResults = createLister({
+  load: async (max) => (await db.collection("exfilResults").orderBy("day", "desc").limit(max).get()).docs.map((d) => d.data()),
+});
+
 /** Stored under the id the app made for it, so a result sent twice counts once. */
 async function keepResult({ id, ...result }) {
-  await db.doc(`exfilResults/${id}`).create({ ...result, day: todayISO() }).catch((err) => {
-    if (err?.code !== 6) throw err;
-  });
+  const row = { ...result, day: todayISO() };
+  try {
+    await db.doc(`exfilResults/${id}`).create(row);
+  } catch (err) {
+    if (err?.code === 6) return;
+    throw err;
+  }
+  await listResults(row);
 }
 
 // One instance, because the limit per sender is only in its memory: no address is stored.

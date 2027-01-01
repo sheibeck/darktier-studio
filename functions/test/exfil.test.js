@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BadRequest, checkReport, checkResult, countUp, createExfilHandler, DAILY, fileIssue, issueFor, PER_SENDER } from "../exfil.js";
+import { BadRequest, checkReport, checkResult, countUp, createExfilHandler, DAILY, fileIssue, issueFor, PER_SENDER, createLister, LISTED } from "../exfil.js";
 
 const report = (more = {}) => ({ id: "a".repeat(20), text: "The door is stuck", log: "R1 start", version: "1.0.0 (98)", device: "Pixel 7", ...more });
 const result = (more = {}) => ({ id: "b".repeat(20), mission: "delta", won: false, reason: "All Operators are injured.", hoursLeft: 3, wounds: 4, version: "1.0.0 (98)", ...more });
@@ -80,4 +80,25 @@ test("when GitHub fails the app is told, and trying again works", async () => {
   assert.equal((await s.call("/report", report())).status, 503);
   down = false;
   assert.equal((await s.call("/report", report())).status, 200);
+});
+
+test("the log lists the newest results: read once, then kept up, without ids", async () => {
+  const row = (n, won = true) => ({ day: "2027-01-0" + n, mission: "alpha", won, reason: won ? "" : "The clock", hoursLeft: 3, wounds: 1, version: "1.0.0 (112)" });
+  const lines = [], stored = [row(2), row(1)];
+  let loads = 0;
+  const list = createLister({ load: async () => (loads++, [...stored]), log: { log: (...a) => lines.push(a), warn: (...a) => lines.push(a) } });
+  await list(stored[0]);
+  await list(row(3, false));
+  assert.equal(loads, 1);
+  assert.equal(lines[0][0], "[exfilApi] results");
+  assert.deepEqual(JSON.parse(lines[0][1]).map((r) => r[0]), ["2027-01-01", "2027-01-02"]);
+  assert.deepEqual(JSON.parse(lines[1][1])[2], ["2027-01-03", "alpha", "lost", 3, 1, "1.0.0 (112)", "The clock"]);
+  for (let i = 0; i < LISTED + 5; i++) await list(row(4));
+  assert.equal(JSON.parse(lines.at(-1)[1]).length, LISTED);
+});
+
+test("a list that can't be made never fails the result", async () => {
+  const warned = [];
+  await createLister({ load: async () => { throw new Error("down"); }, log: { log() {}, warn: (...a) => warned.push(a) } })({});
+  assert.equal(warned.length, 1);
 });

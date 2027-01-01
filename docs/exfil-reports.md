@@ -19,6 +19,8 @@ When the token expires, players see "our server can't take it right now" and kee
 
 `npm run exfil:results` prints wins and losses per mission. Settings are at the top of `scripts/exfil-results.ts`.
 
+After each new result, the function also writes the newest 300 to its log in Google Cloud, in a line that starts with `[exfilApi] results`. Each one is day, mission, won or lost, hours left, wounds, version, reason. Whoever can read the project's logs can read them there, without access to the database. Google deletes the log after 30 days; the database keeps everything.
+
 ## Changing what is sent
 
 Change `src/report.ts` in the game, the checks in `functions/exfil.js`, `/privacy/exfil-legacy`, `/privacy/delete-data` and the Data safety form in Play Console together. Older app versions keep sending the old fields, so keep accepting them.
