@@ -135,6 +135,27 @@ export function createDesk() {
   };
 }
 
+export const LISTED = 300; // about 50 KB, and a log entry can hold 256 KB
+
+/**
+ * Writes the newest shared results to the function's log after each new one, so they can be read without access to the
+ * database. The list is read from the database once per instance and kept up in memory. It is sorted by day and mission,
+ * and has no ids. A failure here never fails the result, which is stored already.
+ */
+export function createLister({ load, log = console }) {
+  let rows = null;
+  return async (row) => {
+    try {
+      if (rows) rows = [row, ...rows].slice(0, LISTED);
+      else rows = await load(LISTED); // has the new one in it
+      const list = rows.map((r) => [r.day, r.mission, r.won ? "won" : "lost", r.hoursLeft, r.wounds, r.version, r.reason]);
+      log.log("[exfilApi] results", JSON.stringify(list.sort((a, b) => (a.join() < b.join() ? -1 : 1))));
+    } catch (err) {
+      log.warn("[exfilApi] results not listed", err.message);
+    }
+  };
+}
+
 /** The whole of exfilApi without Firebase. `count(kind)` books one in the day's total; `keep(result)` stores a result. */
 export function createExfilHandler({ desk = createDesk(), count, keep, file, now = Date.now, log = console }) {
   return async (req, res) => {
